@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and Test
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
+
+      - name: Verify executable version matches tag
+        shell: powershell
+        run: |
+          $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v')
+          $cliOutput = (& .\bin\quero-cafe.exe --version).Trim()
+          $expectedOutput = "quero-cafe $tagVersion"
+          if ($cliOutput -ne $expectedOutput) {
+            throw "Versão do executável ('$cliOutput') não corresponde à tag ('$expectedOutput')."
+          }
+
+      - name: Generate SHA256SUMS.txt
+        shell: powershell
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 -Path .\bin\quero-cafe.exe).Hash.ToLowerInvariant()
+          $sumsPath = Join-Path (Get-Location) "bin\SHA256SUMS.txt"
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText($sumsPath, "$hash  quero-cafe.exe`n", $utf8NoBom)
+
+      - name: Publish GitHub Release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" `
+            bin\quero-cafe.exe `
+            bin\SHA256SUMS.txt `
+            --title "quero-cafe $env:GITHUB_REF_NAME" `
+            --generate-notes

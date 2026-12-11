@@ -10,6 +10,8 @@ Utilitário de linha de comando nativo para Windows (`quero-cafe.exe`) compilado
 - `tests/QueroCafeTests.cs`: suíte de testes unitários, nativos (Win32) e end-to-end (E2E).
 - `build.ps1`: compilação do executável e dos testes (com `/warnaserror+`).
 - `install.ps1`: compila o projeto e adiciona `bin\` ao `PATH` do usuário.
+- `uninstall.ps1`: remove `bin\` do `PATH` do usuário (e opcionalmente apaga `bin\` com `-RemoveBin`).
+- `CHANGELOG.md`: histórico de alterações por versão.
 
 ## Restrições técnicas obrigatórias
 
