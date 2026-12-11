@@ -29,7 +29,7 @@ $srcFiles = @(
 )
 
 Write-Host "Compilando quero-cafe.exe com $cscPath..."
-& $cscPath /nologo /optimize+ /platform:anycpu /codepage:65001 /utf8output /target:exe /out:$exePath @srcFiles
+& $cscPath /nologo /optimize+ /warnaserror+ /platform:anycpu /codepage:65001 /utf8output /target:exe /out:$exePath @srcFiles
 if ($LASTEXITCODE -ne 0) {
     throw "Falha na compilação de quero-cafe.exe (código $LASTEXITCODE)."
 }
@@ -50,7 +50,7 @@ if ($Test) {
     )
 
     Write-Host "Compilando testes..."
-    & $cscPath /nologo /platform:anycpu /codepage:65001 /utf8output /target:exe /out:$testExePath @testSrcFiles
+    & $cscPath /nologo /warnaserror+ /platform:anycpu /codepage:65001 /utf8output /target:exe /out:$testExePath @testSrcFiles
     if ($LASTEXITCODE -ne 0) {
         throw "Falha na compilação dos testes (código $LASTEXITCODE)."
     }
