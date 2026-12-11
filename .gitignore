@@ -1,0 +1,34 @@
+# Build outputs & binaries
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.mdb
+*.cache
+*.nupkg
+*.snupkg
+TestResults/
+
+# IDEs & editors
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs & temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
