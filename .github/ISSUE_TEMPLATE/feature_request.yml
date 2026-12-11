@@ -1,36 +1,36 @@
-name: Sugestão de funcionalidade
-description: Proponha uma melhoria ou nova opção para o quero-cafe
+name: Feature request
+description: Propose an improvement or new option for quero-cafe
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problema ou necessidade
-      description: Qual cenário ou limitação motivou esta sugestão?
+      label: Problem or need
+      description: What scenario or limitation motivated this suggestion?
     validations:
       required: true
 
   - type: textarea
     id: proposal
     attributes:
-      label: Solução proposta
-      description: Como você imagina o funcionamento (flags, comportamento, saída)?
+      label: Proposed solution
+      description: How do you envision it working (flags, behavior, output)?
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternativas consideradas
-      description: Há alguma outra forma que você considerou resolver esse ponto?
+      label: Alternatives considered
+      description: Have you considered any other way to address this?
     validations:
       required: false
 
   - type: textarea
     id: notes
     attributes:
-      label: Notas adicionais
-      description: Contexto extra, exemplos ou restrições relevantes.
+      label: Additional notes
+      description: Extra context, examples, or relevant constraints.
     validations:
       required: false

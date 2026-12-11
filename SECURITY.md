@@ -1,31 +1,33 @@
-# Política de Segurança
+# Security Policy
 
-## Versões suportadas
+> **Language:** English (en-US) | [Português (pt-BR)](docs/pt-BR/SECURITY.md)
 
-| Versão | Suporte |
-| ------ | ------- |
-| 1.x    | Suportada |
+## Supported Versions
 
-## Como reportar uma vulnerabilidade
+| Version | Supported |
+| ------- | --------- |
+| 1.x     | Supported |
 
-Por favor, **não** abra uma issue pública para relatar vulnerabilidades de segurança.
+## Reporting a Vulnerability
 
-Em vez disso, utilize o recurso **Report a vulnerability** (Private Vulnerability Reporting) na aba **Security** deste repositório no GitHub, descrevendo:
+Please **do not** open a public issue to report security vulnerabilities.
 
-- Versão afetada (`quero-cafe --version`);
-- Passos para reproduzir o problema;
-- Impacto esperado e eventual sugestão de mitigação.
+Instead, use the **Report a vulnerability** (Private Vulnerability Reporting) feature under the **Security** tab of this GitHub repository, including:
 
-Responderemos o mais rápido possível para confirmar o recebimento e coordenar a correção antes da divulgação pública.
+- Affected version (`quero-cafe --version`);
+- Steps to reproduce the issue;
+- Expected impact and any suggested mitigation.
 
-## Escopo e transparência técnica
+We will respond as quickly as possible to acknowledge receipt and coordinate a fix before public disclosure.
 
-Para facilitar auditoria:
+## Technical Scope and Transparency
 
-- O `quero-cafe.exe` é compilado exclusivamente a partir dos arquivos em `src/` usando o compilador nativo do `.NET Framework 4.x`, sem dependências externas.
-- Não requer privilégios de administrador para uso normal.
-- Não faz conexões de rede, não envia telemetria e não persiste dados em disco ou registro durante a execução.
-- Atua apenas por meio de APIs nativas do Windows:
-  - `SetThreadExecutionState` e `PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`) para gerenciamento de energia;
-  - `SendInput` (`user32.dll`) enviando apenas a tecla `VK_F15` periodicamente quando `--forte` está ativo.
-- Os binários publicados no GitHub Releases acompanham `SHA256SUMS.txt` para verificação de integridade.
+To facilitate auditing:
+
+- `quero-cafe.exe` is compiled exclusively from the source files in `src/` using the native `.NET Framework 4.x` compiler, with zero external dependencies.
+- It does not require administrator privileges for normal use.
+- It makes no network connections, sends no telemetry, and persists no data to disk or the registry during execution.
+- It operates solely through native Windows APIs:
+  - `SetThreadExecutionState` and `PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`) for power management;
+  - `SendInput` (`user32.dll`) sending only the `VK_F15` key periodically when `--forte` is active.
+- Binaries published on GitHub Releases include `SHA256SUMS.txt` for integrity verification.

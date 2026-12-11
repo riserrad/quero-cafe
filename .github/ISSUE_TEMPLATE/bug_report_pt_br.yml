@@ -1,0 +1,47 @@
+name: Relato de bug (pt-BR)
+description: Reporte um problema ou comportamento inesperado no quero-cafe
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrição do problema
+      description: Descreva de forma clara o que aconteceu.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Informe exatamente os comandos executados até o erro acontecer.
+      placeholder: |
+        1. Execute `quero-cafe --forte -t 10`
+        2. Observe a saída...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento esperado
+      description: O que você esperava que acontecesse?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Saída de `quero-cafe --version`
+      placeholder: "quero-cafe 1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Ambiente (Windows e terminal)
+      placeholder: "Ex: Windows 11 24H2, PowerShell 5.1 / Windows Terminal"
+    validations:
+      required: true

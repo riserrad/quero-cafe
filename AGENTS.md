@@ -1,52 +1,55 @@
-# Guia para Agentes — quero-cafe
+# Agent Guide — quero-cafe
 
-Utilitário de linha de comando nativo para Windows (`quero-cafe.exe`) compilado com o `csc.exe` integrado do `.NET Framework 4.x`, sem dependências externas.
+> **Language:** English (en-US) | [Português (pt-BR)](docs/pt-BR/AGENTS.md)
 
-## Mapa do repositório
+Native Windows command-line utility (`quero-cafe.exe`) compiled with the built-in `csc.exe` of `.NET Framework 4.x`, with zero external dependencies.
 
-- `src/CliOptions.cs`: parser de argumentos da CLI (`--forte`, `-t`/`--tempo`, `-h`/`--help`, `-v`/`--version`).
-- `src/NativePower.cs`: declarações P/Invoke das APIs Win32 (`SetThreadExecutionState`, `PowerCreateRequest`, `PowerSetRequest`, `PowerClearRequest`, `SendInput`, `SetConsoleCtrlHandler`) e a classe `AwakeSession`.
-- `src/Program.cs`: ponto de entrada, tratamento de encerramento (`Ctrl+C` e eventos de console), textos de saída e constante `Version`.
-- `tests/QueroCafeTests.cs`: suíte de testes unitários, nativos (Win32) e end-to-end (E2E).
-- `build.ps1`: compilação do executável e dos testes (com `/warnaserror+`).
-- `install.ps1`: compila o projeto e adiciona `bin\` ao `PATH` do usuário.
-- `uninstall.ps1`: remove `bin\` do `PATH` do usuário (e opcionalmente apaga `bin\` com `-RemoveBin`).
-- `CHANGELOG.md`: histórico de alterações por versão.
+## Repository Map
 
-## Restrições técnicas obrigatórias
+- `src/CliOptions.cs`: CLI argument parser (`--forte`, `-t`/`--tempo`, `-h`/`--help`, `-v`/`--version`).
+- `src/NativePower.cs`: Win32 API P/Invoke declarations (`SetThreadExecutionState`, `PowerCreateRequest`, `PowerSetRequest`, `PowerClearRequest`, `SendInput`, `SetConsoleCtrlHandler`) and the `AwakeSession` class.
+- `src/Program.cs`: entry point, shutdown handling (`Ctrl+C` and console events), output texts, and `Version` constant.
+- `tests/QueroCafeTests.cs`: unit, native (Win32), and end-to-end (E2E) test suite.
+- `build.ps1`: builds the executable and test suite (with `/warnaserror+`).
+- `install.ps1`: builds the project and adds `bin\` to the user `PATH`.
+- `uninstall.ps1`: removes `bin\` from the user `PATH` (and optionally deletes `bin\` with `-RemoveBin`).
+- `CHANGELOG.md`: version history.
+- `docs/pt-BR/`: Brazilian Portuguese (`pt-BR`) versions of the project documentation.
 
-1. **C# 5 apenas**: o `csc.exe` do `.NET Framework 4.x` suporta no máximo C# 5. **Não** use recursos de C# 6+ (como interpolação `$"..."`, `?.`, `??=`, `out var`, `using var`, `nameof` ou expression-bodied members).
-2. **Zero dependências externas**: não introduza pacotes NuGet, SDKs externos nem pré-requisitos além do Windows e `.NET Framework 4.x`.
-3. **Encoding e console**:
-   - Mantenha todos os arquivos em UTF-8 (sem BOM, quebras de linha LF), conforme `.editorconfig`.
-   - Compile sempre com `/codepage:65001 /utf8output` (já configurado em `build.ps1`).
-   - **Não** sobrescreva `Console.OutputEncoding` em runtime, evitando mojibake no PowerShell 5.1 / CMD.
-4. **Invariantes Win32 (`src/NativePower.cs`)**:
-   - `InputUnion` para `SendInput` deve manter `MOUSEINPUT`, `KEYBDINPUT` e `HARDWAREINPUT` (`sizeof(INPUT)` = `40` bytes em x64 e `28` bytes em x86).
-   - `SetThreadExecutionState` possui afinidade de thread: adquirir e limpar (`ES_CONTINUOUS`) na **mesma thread principal**.
-   - O delegate passado para `SetConsoleCtrlHandler` deve permanecer em um campo `static` durante toda a execução para não ser coletado pelo GC.
-   - Falhas de `SendInput` (ex.: sessão restrita ou UIPI) devem registrar apenas um aviso não-fatal em `stderr` e manter as APIs de energia ativas.
+## Mandatory Technical Constraints
 
-## Convenções de produto
+1. **C# 5 only**: `.NET Framework 4.x`'s `csc.exe` supports at most C# 5. **Do not** use C# 6+ features (such as string interpolation `$"..."`, `?.`, `??=`, `out var`, `using var`, `nameof`, or expression-bodied members).
+2. **Zero external dependencies**: do not introduce NuGet packages, external SDKs, or prerequisites beyond Windows and `.NET Framework 4.x`.
+3. **Encoding and console**:
+   - Keep all files in UTF-8 (without BOM, LF line endings), per `.editorconfig`.
+   - Always compile with `/codepage:65001 /utf8output` (already configured in `build.ps1`).
+   - **Do not** override `Console.OutputEncoding` at runtime, to avoid mojibake in PowerShell 5.1 / CMD.
+4. **Win32 invariants (`src/NativePower.cs`)**:
+   - `InputUnion` for `SendInput` must retain `MOUSEINPUT`, `KEYBDINPUT`, and `HARDWAREINPUT` (`sizeof(INPUT)` = `40` bytes on x64 and `28` bytes on x86).
+   - `SetThreadExecutionState` has thread affinity: acquire and clear (`ES_CONTINUOUS`) on the **same main thread**.
+   - The delegate passed to `SetConsoleCtrlHandler` must remain in a `static` field for the entire execution so it is not collected by the GC.
+   - `SendInput` failures (e.g., restricted session or UIPI) must log only a non-fatal warning to `stderr` and keep the power APIs active.
 
-- **Idioma**: textos da CLI, mensagens de erro e documentação devem estar em português (pt-BR).
-- **Códigos de saída**:
-  - `0`: execução concluída, interrupção limpa (`Ctrl+C`), `--help` ou `--version`.
-  - `2`: erro de sintaxe ou valor inválido nos argumentos da linha de comando.
-  - `1`: erro inesperado em runtime.
-- **Independência**: mantenha o utilitário autocontido, sem referenciar ferramentas ou plataformas de terceiros nos textos e na documentação.
+## Product Conventions
 
-## Comandos canônicos e critério de pronto
+- **Language**: CLI texts and error messages must remain in Portuguese (`pt-BR`), while project documentation uses English (`en-US`) as the default language at the repository root, with equivalent `pt-BR` versions maintained under `docs/pt-BR/` (and localized templates under `.github/`).
+- **Exit codes**:
+  - `0`: execution completed, clean interruption (`Ctrl+C`), `--help`, or `--version`.
+  - `2`: syntax error or invalid value in command-line arguments.
+  - `1`: unexpected runtime error.
+- **Independence**: keep the utility self-contained, without referencing third-party tools or platforms in user-facing text or documentation.
 
-- **Compilar e testar**:
+## Canonical Commands and Definition of Done
+
+- **Build and test**:
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
   ```
-- **Instalar no `PATH` do usuário**:
+- **Install into user `PATH`**:
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\install.ps1
   ```
 
-Toda alteração em `src/` ou `tests/` só está pronta quando:
-1. Compila sem erros nem warnings (`/warnaserror+`) e passa em todos os testes de `build.ps1 -Test`.
-2. Novas opções ou mudanças de comportamento atualizam `PrintHelp()` em `src/Program.cs`, `README.md` e `tests/QueroCafeTests.cs`.
+Any change in `src/` or `tests/` is only complete when:
+1. It compiles with zero errors and zero warnings (`/warnaserror+`) and passes all tests in `build.ps1 -Test`.
+2. New options or behavior changes update `PrintHelp()` in `src/Program.cs`, the `en-US` docs at the root (`README.md`, etc.), their `pt-BR` counterparts in `docs/pt-BR/`, and `tests/QueroCafeTests.cs`.

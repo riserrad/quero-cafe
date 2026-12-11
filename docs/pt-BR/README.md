@@ -1,0 +1,114 @@
+# quero-cafe
+
+> **Idioma:** [English (en-US)](../../README.md) | Português (pt-BR)
+
+![Plataforma: Windows](https://img.shields.io/badge/plataforma-Windows-0078D6?style=flat-square)
+![Dependências: Zero](https://img.shields.io/badge/depend%C3%AAncias-zero-2EA44F?style=flat-square)
+![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=flat-square)
+
+Utilitário de linha de comando leve e nativo para manter o Windows acordado sem depender de pacotes externos, runtimes extras ou privilégios de administrador.
+
+## Recursos
+
+- **Zero dependências**: compilado com o `.NET Framework 4.x` integrado ao próprio Windows.
+- **Modo padrão**: impede a suspensão do sistema por ociosidade.
+- **Modo forte (`--forte`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
+- **Tempo limite opcional (`-t` / `--tempo`)**: encerra automaticamente após a duração configurada.
+- **Encerramento limpo**: libera os requests de energia na thread principal ao finalizar o tempo ou ao pressionar `Ctrl+C`.
+
+## Pré-requisitos
+
+- Windows 10 ou 11 (`.NET Framework 4.x` já vem integrado ao sistema).
+- PowerShell 5.1 ou posterior (para compilação local via scripts).
+
+## Instalação
+
+### Opção 1: Compilar a partir do código-fonte (recomendado)
+
+```powershell
+git clone https://github.com/riserrad/quero-cafe.git
+cd quero-cafe
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+O script compila `bin\quero-cafe.exe` e adiciona a pasta `bin\` ao `PATH` do usuário. Após isso, abra um novo terminal e use `quero-cafe` de qualquer diretório.
+
+### Opção 2: Baixar binário pronto (GitHub Releases)
+
+1. Baixe `quero-cafe.exe` e `SHA256SUMS.txt` na página de **Releases** do repositório.
+2. Verifique a integridade do executável antes de usar:
+   ```powershell
+   Get-FileHash .\quero-cafe.exe -Algorithm SHA256
+   Get-Content .\SHA256SUMS.txt
+   ```
+3. Coloque o `quero-cafe.exe` em uma pasta incluída no seu `PATH`.
+
+## Uso
+
+```powershell
+# Modo padrão: impede suspensão do sistema por ociosidade
+quero-cafe
+
+# Modo forte: impede suspensão do sistema e da tela + pulso periódico com F15 a cada 59s
+quero-cafe --forte
+
+# Com tempo limite em segundos (ex: 1 hora = 3600s, ou 30 minutos = 1800s)
+quero-cafe --forte -t 3600
+quero-cafe -t 1800
+quero-cafe --tempo=0.5
+```
+
+## Opções
+
+| Opção | Descrição |
+| ----- | --------- |
+| *(sem opções)* | Impede a suspensão do sistema por ociosidade. |
+| `--forte` | Impede suspensão do sistema e da tela, acorda a tela e envia pulso periódico com a tecla `F15` a cada 59s. |
+| `-t`, `--tempo <seg>` | Define a duração em segundos antes de encerrar automaticamente (aceita inteiros ou decimais com ponto). |
+| `-h`, `--help` | Exibe a ajuda. |
+| `-v`, `--version` | Exibe a versão. |
+
+## Códigos de saída
+
+| Código | Significado |
+| ------ | ----------- |
+| `0` | Execução concluída, interrupção limpa (`Ctrl+C`), `--help` ou `--version`. |
+| `2` | Erro de sintaxe ou valor inválido nos argumentos da linha de comando. |
+| `1` | Erro inesperado em tempo de execução. |
+
+## Como funciona
+
+O `quero-cafe` utiliza exclusivamente APIs nativas do Windows:
+
+1. **`SetThreadExecutionState` (`kernel32.dll`)**: mantém o estado de execução contínuo (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` no modo padrão, adicionando `ES_DISPLAY_REQUIRED` no modo `--forte`).
+2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: cria solicitações explícitas de energia (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired` e, em `--forte`, `PowerRequestDisplayRequired`) que são limpas ao encerrar.
+3. **`SendInput` (`user32.dll`)**: apenas no modo `--forte`, envia a cada 59s um pressionamento virtual da tecla `F15` (tecla neutra que não interfere na digitação normal). Caso o ambiente restrinja `SendInput`, um aviso não-fatal é exibido em `stderr` e as APIs de energia continuam ativas.
+
+## Build e Testes
+
+```powershell
+# Compilar e executar todos os testes (unitários, Win32 e E2E)
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
+```
+
+## Desinstalação
+
+```powershell
+# Remove bin\ do PATH do usuário
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+
+# Remove do PATH do usuário e apaga a pasta bin\
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveBin
+```
+
+## Contribuindo
+
+Contribuições são muito bem-vindas! Leia o guia em [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md).
+
+## Segurança
+
+Para relatar vulnerabilidades ou entender o escopo técnico de segurança, consulte [SECURITY.md](SECURITY.md).
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](../../LICENSE) para mais detalhes.

@@ -1,19 +1,21 @@
 # Changelog
 
-Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
+> **Language:** English (en-US) | [Português (pt-BR)](docs/pt-BR/CHANGELOG.md)
 
-O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0] - 2026-12-10
 
-### Adicionado
+### Added
 
-- Utilitário CLI nativo para Windows (`quero-cafe.exe`) compilado com o `.NET Framework 4.x`, sem dependências externas.
-- Modo padrão (`quero-cafe`): impede a suspensão do sistema por ociosidade via `SetThreadExecutionState` e `PowerCreateRequest`.
-- Modo forte (`--forte`): mantém sistema e tela acordados, reinicia o timer de ociosidade da tela e envia pulso periódico com a tecla `F15` via `SendInput` a cada 59s.
-- Opção de duração `-t` / `--tempo <segundos>` (com suporte a valores decimais e formato `=`).
-- Opções `-h` / `--help` e `-v` / `--version`.
-- Tratamento limpo de encerramento (`Ctrl+C` e eventos de console) liberando os requests de energia na thread principal.
-- Scripts `build.ps1`, `install.ps1` e `uninstall.ps1`.
-- Suíte de testes unitários, Win32 e E2E (`tests/QueroCafeTests.cs`).
-- Workflows do GitHub Actions para CI (`ci.yml`) e publicação automatizada no GitHub Releases (`release.yml`).
+- Native Windows CLI utility (`quero-cafe.exe`) compiled with `.NET Framework 4.x`, with zero external dependencies.
+- Default mode (`quero-cafe`): prevents system idle sleep via `SetThreadExecutionState` and `PowerCreateRequest`.
+- Strong mode (`--forte`): keeps both system and display awake, resets the display idle timer, and sends a periodic `F15` keystroke via `SendInput` every 59s.
+- Duration option `-t` / `--tempo <seconds>` (supporting decimal values and `=` syntax).
+- `-h` / `--help` and `-v` / `--version` options.
+- Clean shutdown handling (`Ctrl+C` and console events) releasing power requests on the main thread.
+- `build.ps1`, `install.ps1`, and `uninstall.ps1` scripts.
+- Unit, Win32, and E2E test suite (`tests/QueroCafeTests.cs`).
+- GitHub Actions workflows for CI (`ci.yml`) and automated GitHub Releases publishing (`release.yml`).

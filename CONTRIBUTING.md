@@ -1,47 +1,48 @@
-# Contribuindo com o quero-cafe
+# Contributing to quero-cafe
 
-Obrigado pelo interesse em contribuir! Toda melhoria, correção ou sugestão é bem-vinda.
+> **Language:** English (en-US) | [Português (pt-BR)](docs/pt-BR/CONTRIBUTING.md)
 
-Antes de começar, leia também o [Código de Conduta](CODE_OF_CONDUCT.md) e o guia técnico em [AGENTS.md](AGENTS.md).
+Thank you for your interest in contributing! All improvements, fixes, and suggestions are welcome.
 
-## Ambiente de desenvolvimento
+Before getting started, please also read our [Code of Conduct](CODE_OF_CONDUCT.md) and the technical guide in [AGENTS.md](AGENTS.md).
 
-O projeto não usa gerenciadores de pacotes nem SDKs externos: compila diretamente com o `csc.exe` integrado ao Windows (`.NET Framework 4.x`).
+## Development Environment
+
+This project uses no package managers or external SDKs: it compiles directly with the `csc.exe` compiler built into Windows (`.NET Framework 4.x`).
 
 ```powershell
-# Clonar o repositório
+# Clone the repository
 git clone https://github.com/riserrad/quero-cafe.git
 cd quero-cafe
 
-# Compilar e executar todos os testes
+# Compile and run all tests
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
 
-## Restrições técnicas do projeto
+## Project Technical Constraints
 
-1. **Compatibilidade com C# 5**: o compilador do `.NET Framework 4.x` suporta no máximo C# 5. Não utilize sintaxes de versões posteriores (`$"..."`, `?.`, `??=`, `out var`, `using var`, `nameof`, expression-bodied members).
-2. **Zero dependências externas**: não adicione pacotes NuGet ou bibliotecas de terceiros.
-3. **Encoding e console**:
-   - Mantenha todos os arquivos em UTF-8 sem BOM e quebras de linha `LF` (conforme [.editorconfig](.editorconfig)).
-   - Compile sempre via `build.ps1` (`/codepage:65001 /utf8output /warnaserror+`).
-   - Não sobrescreva `Console.OutputEncoding` em runtime.
-4. **Invariantes Win32 (`src/NativePower.cs`)**:
-   - Preserve a união completa em `INPUT` (`MOUSEINPUT`, `KEYBDINPUT` e `HARDWAREINPUT`).
-   - Adquira e libere `SetThreadExecutionState` na mesma thread principal.
-   - Mantenha o delegate de `SetConsoleCtrlHandler` em campo `static`.
+1. **C# 5 compatibility**: the `.NET Framework 4.x` compiler supports at most C# 5. Do not use syntax from newer versions (`$"..."`, `?.`, `??=`, `out var`, `using var`, `nameof`, expression-bodied members).
+2. **Zero external dependencies**: do not add NuGet packages or third-party libraries.
+3. **Encoding and console**:
+   - Keep all files in UTF-8 without BOM and `LF` line endings (per [.editorconfig](.editorconfig)).
+   - Always compile via `build.ps1` (`/codepage:65001 /utf8output /warnaserror+`).
+   - Do not override `Console.OutputEncoding` at runtime.
+4. **Win32 invariants (`src/NativePower.cs`)**:
+   - Preserve the full union in `INPUT` (`MOUSEINPUT`, `KEYBDINPUT`, and `HARDWAREINPUT`).
+   - Acquire and clear `SetThreadExecutionState` on the same main thread.
+   - Keep the `SetConsoleCtrlHandler` delegate in a `static` field.
 
-## Como abrir Issues
+## How to Open Issues
 
-- Use os formulários disponíveis em `.github/ISSUE_TEMPLATE/` para relatar bugs ou propor melhorias.
-- Em relatos de bug, inclua a saída de `quero-cafe --version`, a versão do Windows e os passos para reproduzir.
+- Use the templates available in `.github/ISSUE_TEMPLATE/` to report bugs or propose enhancements.
+- In bug reports, include the output of `quero-cafe --version`, your Windows version, and steps to reproduce.
 
-## Como enviar Pull Requests
+## How to Submit Pull Requests
 
-1. Crie uma branch pequena e focada para sua alteração.
-2. Garanta que `powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test` passe sem erros nem warnings.
-3. Se alterar opções de linha de comando ou comportamento visível ao usuário, atualize:
-   - `PrintHelp()` em `src/Program.cs`
-   - `README.md`
-   - `CHANGELOG.md` (seção `[Não lançado]` ou versão correspondente)
+1. Create a small, focused branch for your change.
+2. Ensure `powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test` passes with no errors or warnings.
+3. If you change command-line options or user-visible behavior, update:
+   - `PrintHelp()` in `src/Program.cs`
+   - The default `en-US` documentation at the root (`README.md`, `CHANGELOG.md` under `[Unreleased]` or the corresponding version, etc.) and their `pt-BR` counterparts under `docs/pt-BR/`
    - `tests/QueroCafeTests.cs`
-4. Abra o Pull Request descrevendo claramente o problema resolvido e os testes executados.
+4. Open a Pull Request clearly describing the problem solved and the tests executed.

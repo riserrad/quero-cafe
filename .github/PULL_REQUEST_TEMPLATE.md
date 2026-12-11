@@ -1,14 +1,16 @@
-## Resumo
+<!-- Versão em português disponível em .github/PULL_REQUEST_TEMPLATE/pt-br.md (use ?template=pt-br.md na URL do PR) -->
 
-<!-- Descreva o que foi alterado e por quê. -->
+## Summary
 
-## Issue relacionada
+<!-- Describe what was changed and why. -->
 
-<!-- Ex: Closes #12 -->
+## Related Issue
+
+<!-- e.g., Closes #12 -->
 
 ## Checklist
 
-- [ ] `powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test` compilou com `/warnaserror+` e todos os testes passaram
-- [ ] Compatibilidade com **C# 5** (`.NET Framework 4.x`) e **zero dependências externas** preservadas
-- [ ] Arquivos mantidos em UTF-8 (sem BOM) e quebras de linha `LF`
-- [ ] `--help` (`src/Program.cs`), `README.md`, `CHANGELOG.md` e `tests/QueroCafeTests.cs` atualizados (quando aplicável)
+- [ ] `powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test` compiled with `/warnaserror+` and all tests passed
+- [ ] **C# 5** (`.NET Framework 4.x`) compatibility and **zero external dependencies** preserved
+- [ ] Files kept in UTF-8 (without BOM) and `LF` line endings
+- [ ] `--help` (`src/Program.cs`), `en-US` docs (`README.md`, `CHANGELOG.md`), `docs/pt-BR/` counterparts, and `tests/QueroCafeTests.cs` updated (when applicable)

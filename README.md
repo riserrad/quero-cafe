@@ -1,27 +1,29 @@
 # quero-cafe
 
-![Plataforma: Windows](https://img.shields.io/badge/plataforma-Windows-0078D6?style=flat-square)
-![Dependências: Zero](https://img.shields.io/badge/depend%C3%AAncias-zero-2EA44F?style=flat-square)
-![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=flat-square)
+> **Language:** English (en-US) | [Português (pt-BR)](docs/pt-BR/README.md)
 
-Utilitário de linha de comando leve e nativo para manter o Windows acordado sem depender de pacotes externos, runtimes extras ou privilégios de administrador.
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6?style=flat-square)
+![Dependencies: Zero](https://img.shields.io/badge/dependencies-zero-2EA44F?style=flat-square)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
-## Recursos
+Lightweight, native command-line utility to keep Windows awake without relying on external packages, extra runtimes, or administrator privileges.
 
-- **Zero dependências**: compilado com o `.NET Framework 4.x` integrado ao próprio Windows.
-- **Modo padrão**: impede a suspensão do sistema por ociosidade.
-- **Modo forte (`--forte`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
-- **Tempo limite opcional (`-t` / `--tempo`)**: encerra automaticamente após a duração configurada.
-- **Encerramento limpo**: libera os requests de energia na thread principal ao finalizar o tempo ou ao pressionar `Ctrl+C`.
+## Features
 
-## Pré-requisitos
+- **Zero dependencies**: compiled with the `.NET Framework 4.x` built into Windows.
+- **Default mode**: prevents the system from going to sleep due to idle timeout.
+- **Strong mode (`--forte`)**: prevents both system and display sleep, wakes the display, and sends a subtle periodic `F15` keystroke every 59 seconds to prevent idle lock and Away status.
+- **Optional timeout (`-t` / `--tempo`)**: exits automatically after the configured duration.
+- **Clean shutdown**: releases power requests on the main thread when the timer finishes or when `Ctrl+C` is pressed.
 
-- Windows 10 ou 11 (`.NET Framework 4.x` já vem integrado ao sistema).
-- PowerShell 5.1 ou posterior (para compilação local via scripts).
+## Prerequisites
 
-## Instalação
+- Windows 10 or 11 (`.NET Framework 4.x` is already included in the OS).
+- PowerShell 5.1 or later (for building locally via scripts).
 
-### Opção 1: Compilar a partir do código-fonte (recomendado)
+## Installation
+
+### Option 1: Build from source (recommended)
 
 ```powershell
 git clone https://github.com/riserrad/quero-cafe.git
@@ -29,84 +31,84 @@ cd quero-cafe
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-O script compila `bin\quero-cafe.exe` e adiciona a pasta `bin\` ao `PATH` do usuário. Após isso, abra um novo terminal e use `quero-cafe` de qualquer diretório.
+The script compiles `bin\quero-cafe.exe` and adds the `bin\` folder to your user `PATH`. Afterwards, open a new terminal and run `quero-cafe` from any directory.
 
-### Opção 2: Baixar binário pronto (GitHub Releases)
+### Option 2: Download prebuilt binary (GitHub Releases)
 
-1. Baixe `quero-cafe.exe` e `SHA256SUMS.txt` na página de **Releases** do repositório.
-2. Verifique a integridade do executável antes de usar:
+1. Download `quero-cafe.exe` and `SHA256SUMS.txt` from the repository's **Releases** page.
+2. Verify the executable integrity before running it:
    ```powershell
    Get-FileHash .\quero-cafe.exe -Algorithm SHA256
    Get-Content .\SHA256SUMS.txt
    ```
-3. Coloque o `quero-cafe.exe` em uma pasta incluída no seu `PATH`.
+3. Place `quero-cafe.exe` in a folder included in your `PATH`.
 
-## Uso
+## Usage
 
 ```powershell
-# Modo padrão: impede suspensão do sistema por ociosidade
+# Default mode: prevents system sleep on idle
 quero-cafe
 
-# Modo forte: impede suspensão do sistema e da tela + pulso periódico com F15 a cada 59s
+# Strong mode: prevents system and display sleep + periodic F15 pulse every 59s
 quero-cafe --forte
 
-# Com tempo limite em segundos (ex: 1 hora = 3600s, ou 30 minutos = 1800s)
+# With a timeout in seconds (e.g., 1 hour = 3600s, or 30 minutes = 1800s)
 quero-cafe --forte -t 3600
 quero-cafe -t 1800
 quero-cafe --tempo=0.5
 ```
 
-## Opções
+## Options
 
-| Opção | Descrição |
-| ----- | --------- |
-| *(sem opções)* | Impede a suspensão do sistema por ociosidade. |
-| `--forte` | Impede suspensão do sistema e da tela, acorda a tela e envia pulso periódico com a tecla `F15` a cada 59s. |
-| `-t`, `--tempo <seg>` | Define a duração em segundos antes de encerrar automaticamente (aceita inteiros ou decimais com ponto). |
-| `-h`, `--help` | Exibe a ajuda. |
-| `-v`, `--version` | Exibe a versão. |
-
-## Códigos de saída
-
-| Código | Significado |
+| Option | Description |
 | ------ | ----------- |
-| `0` | Execução concluída, interrupção limpa (`Ctrl+C`), `--help` ou `--version`. |
-| `2` | Erro de sintaxe ou valor inválido nos argumentos da linha de comando. |
-| `1` | Erro inesperado em tempo de execução. |
+| *(no options)* | Prevents system sleep due to idle timeout. |
+| `--forte` | Prevents system and display sleep, wakes the display, and sends a periodic `F15` keystroke every 59s. |
+| `-t`, `--tempo <sec>` | Sets the duration in seconds before exiting automatically (accepts integers or dot-separated decimals). |
+| `-h`, `--help` | Displays help information. |
+| `-v`, `--version` | Displays the version. |
 
-## Como funciona
+## Exit Codes
 
-O `quero-cafe` utiliza exclusivamente APIs nativas do Windows:
+| Code | Meaning |
+| ---- | ------- |
+| `0` | Execution completed, clean interruption (`Ctrl+C`), `--help`, or `--version`. |
+| `2` | Syntax error or invalid value in command-line arguments. |
+| `1` | Unexpected runtime error. |
 
-1. **`SetThreadExecutionState` (`kernel32.dll`)**: mantém o estado de execução contínuo (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` no modo padrão, adicionando `ES_DISPLAY_REQUIRED` no modo `--forte`).
-2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: cria solicitações explícitas de energia (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired` e, em `--forte`, `PowerRequestDisplayRequired`) que são limpas ao encerrar.
-3. **`SendInput` (`user32.dll`)**: apenas no modo `--forte`, envia a cada 59s um pressionamento virtual da tecla `F15` (tecla neutra que não interfere na digitação normal). Caso o ambiente restrinja `SendInput`, um aviso não-fatal é exibido em `stderr` e as APIs de energia continuam ativas.
+## How It Works
 
-## Build e Testes
+`quero-cafe` relies exclusively on native Windows APIs:
+
+1. **`SetThreadExecutionState` (`kernel32.dll`)**: maintains a continuous execution state (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` in default mode, adding `ES_DISPLAY_REQUIRED` in `--forte` mode).
+2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: creates explicit power requests (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired`, and in `--forte` mode `PowerRequestDisplayRequired`) that are cleared upon exit.
+3. **`SendInput` (`user32.dll`)**: only in `--forte` mode, sends a virtual `F15` keypress every 59s (a neutral key that does not interfere with normal typing). If the environment restricts `SendInput`, a non-fatal warning is printed to `stderr` and the power APIs remain active.
+
+## Build and Tests
 
 ```powershell
-# Compilar e executar todos os testes (unitários, Win32 e E2E)
+# Compile and run all tests (unit, Win32, and E2E)
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
 
-## Desinstalação
+## Uninstallation
 
 ```powershell
-# Remove bin\ do PATH do usuário
+# Remove bin\ from the user PATH
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
-# Remove do PATH do usuário e apaga a pasta bin\
+# Remove from the user PATH and delete the bin\ folder
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveBin
 ```
 
-## Contribuindo
+## Contributing
 
-Contribuições são muito bem-vindas! Leia o guia em [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md).
+Contributions are very welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Segurança
+## Security
 
-Para relatar vulnerabilidades ou entender o escopo técnico de segurança, consulte [SECURITY.md](SECURITY.md).
+To report vulnerabilities or understand the technical security scope, see [SECURITY.md](SECURITY.md).
 
-## Licença
+## License
 
-Distribuído sob a licença MIT. Veja [LICENSE](LICENSE) para mais detalhes.
+Distributed under the MIT License. See [LICENSE](LICENSE) for details.

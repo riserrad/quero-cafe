@@ -1,0 +1,36 @@
+name: Sugestão de funcionalidade (pt-BR)
+description: Proponha uma melhoria ou nova opção para o quero-cafe
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema ou necessidade
+      description: Qual cenário ou limitação motivou esta sugestão?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solução proposta
+      description: Como você imagina o funcionamento (flags, comportamento, saída)?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+      description: Há alguma outra forma que você considerou resolver esse ponto?
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notas adicionais
+      description: Contexto extra, exemplos ou restrições relevantes.
+    validations:
+      required: false
