@@ -182,8 +182,8 @@ namespace QueroCafe
         private static void PrintStartupMessage(CliOptions options)
         {
             string modeLabel = options.Strong
-                ? "Modo forte ativo (--forte, equivalente a caffeinate -disu): impedindo suspensão do sistema, da tela e simulando atividade periódica."
-                : "Modo padrão ativo (equivalente a caffeinate -i): impedindo suspensão do sistema por ociosidade.";
+                ? "Modo forte ativo (--forte): impedindo suspensão do sistema, da tela e simulando atividade periódica."
+                : "Modo padrão ativo: impedindo suspensão do sistema por ociosidade.";
 
             Console.WriteLine(modeLabel);
 
@@ -200,16 +200,16 @@ namespace QueroCafe
 
         private static void PrintHelp()
         {
-            Console.WriteLine("quero-cafe - Mantém o Windows acordado (equivalente ao caffeinate do macOS)");
+            Console.WriteLine("quero-cafe - Mantém o Windows acordado pela linha de comando");
             Console.WriteLine();
             Console.WriteLine("Uso:");
             Console.WriteLine("  quero-cafe [opções]");
             Console.WriteLine();
             Console.WriteLine("Opções:");
-            Console.WriteLine("  (sem opções)          Impede a suspensão do sistema por ociosidade (equivale a -i).");
-            Console.WriteLine("  --forte               Equivale a 'caffeinate -disu': impede suspensão do sistema");
-            Console.WriteLine("                        e da tela, acorda a tela e envia pulso sutil de atividade");
-            Console.WriteLine("                        (tecla F15 a cada 59s) para evitar bloqueio e status Ausente.");
+            Console.WriteLine("  (sem opções)          Impede a suspensão do sistema por ociosidade.");
+            Console.WriteLine("  --forte               Impede suspensão do sistema e da tela, acorda a tela e envia");
+            Console.WriteLine("                        pulso sutil de atividade (tecla F15 a cada 59s) para evitar");
+            Console.WriteLine("                        bloqueio por inatividade e status Ausente.");
             Console.WriteLine("  -t, --tempo <seg>     Define a duração em segundos antes de encerrar automaticamente.");
             Console.WriteLine("  -h, --help            Exibe esta ajuda.");
             Console.WriteLine("  -v, --version         Exibe a versão.");

@@ -1,14 +1,14 @@
 # quero-cafe
 
-Utilitário de linha de comando para Windows equivalente ao `caffeinate` do macOS.
+Utilitário de linha de comando para manter o Windows acordado.
 
 ## Uso
 
 ```powershell
-# Modo padrão (equivale a caffeinate -i): impede suspensão do sistema por ociosidade
+# Modo padrão: impede suspensão do sistema por ociosidade
 quero-cafe
 
-# Modo forte (equivale a caffeinate -disu):
+# Modo forte:
 # - Impede suspensão do sistema e da tela (SetThreadExecutionState + PowerCreateRequest)
 # - Acorda a tela / reinicia o timer de ociosidade
 # - Envia um pulso sutil de atividade (tecla F15 via SendInput a cada 59s) para evitar bloqueio e status Ausente
@@ -21,8 +21,8 @@ quero-cafe -t 1800
 
 ## Opções
 
-- `(sem opções)`: impede a suspensão do sistema por ociosidade (`-i`).
-- `--forte`: equivale a `caffeinate -disu` + pulso periódico com tecla `F15` a cada 59s.
+- `(sem opções)`: impede a suspensão do sistema por ociosidade.
+- `--forte`: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico com a tecla `F15` a cada 59s para evitar bloqueio por inatividade e status Ausente.
 - `-t`, `--tempo <segundos>`: encerra automaticamente após a duração informada.
 - `-h`, `--help`: exibe a ajuda.
 - `-v`, `--version`: exibe a versão.
