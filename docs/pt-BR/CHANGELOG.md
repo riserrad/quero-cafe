@@ -18,4 +18,6 @@ O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.
 - Tratamento limpo de encerramento (`Ctrl+C` e eventos de console) liberando os requests de energia na thread principal.
 - Scripts `build.ps1`, `install.ps1` e `uninstall.ps1`.
 - Suíte de testes unitários, Win32 e E2E (`tests/QueroCafeTests.cs`).
-- Workflows do GitHub Actions para CI (`ci.yml`) e publicação automatizada no GitHub Releases (`release.yml`).
+- Workflows do GitHub Actions para CI (`ci.yml`), publicação automatizada no GitHub Releases (`release.yml`) e publicação no WinGet (`winget.yml`).
+- Metadados Win32/PE de versão e produto (`src/AssemblyInfo.cs`) incorporados em `quero-cafe.exe`.
+- Gerador de manifestos WinGet (`packaging/winget/New-WingetManifest.ps1`) para `riserrad.quero-cafe`.

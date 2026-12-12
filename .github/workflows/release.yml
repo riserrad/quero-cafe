@@ -28,6 +28,10 @@ jobs:
           if ($cliOutput -ne $expectedOutput) {
             throw "Versão do executável ('$cliOutput') não corresponde à tag ('$expectedOutput')."
           }
+          $peVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path .\bin\quero-cafe.exe).Path).ProductVersion
+          if ($peVersion -ne $tagVersion) {
+            throw "ProductVersion do executável ('$peVersion') não corresponde à tag ('$tagVersion')."
+          }
 
       - name: Generate SHA256SUMS.txt
         shell: powershell
@@ -47,3 +51,17 @@ jobs:
             bin\SHA256SUMS.txt `
             --title "quero-cafe $env:GITHUB_REF_NAME" `
             --generate-notes
+
+  winget:
+    needs: release
+    if: ${{ vars.WINGET_PUBLISH_ENABLED == 'true' }}
+    runs-on: windows-latest
+    steps:
+      - name: Publish to WinGet
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: riserrad.quero-cafe
+          installers-regex: '^quero-cafe\.exe$'
+          release-tag: ${{ github.ref_name }}
+          release-notes-url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+          token: ${{ secrets.WINGET_TOKEN }}

@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$Test
 )
 
@@ -23,6 +23,7 @@ if (-not (Test-Path $binDir)) {
 }
 
 $srcFiles = @(
+    (Join-Path $rootDir "src\AssemblyInfo.cs"),
     (Join-Path $rootDir "src\CliOptions.cs"),
     (Join-Path $rootDir "src\NativePower.cs"),
     (Join-Path $rootDir "src\Program.cs")

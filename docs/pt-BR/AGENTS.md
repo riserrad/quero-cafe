@@ -6,6 +6,7 @@ Utilitário de linha de comando nativo para Windows (`quero-cafe.exe`) compilado
 
 ## Mapa do repositório
 
+- `src/AssemblyInfo.cs`: metadados Win32/PE do assembly (mantenha os atributos de versão sincronizados com `Program.Version`).
 - `src/CliOptions.cs`: parser de argumentos da CLI (`--forte`, `-t`/`--tempo`, `-h`/`--help`, `-v`/`--version`).
 - `src/NativePower.cs`: declarações P/Invoke das APIs Win32 (`SetThreadExecutionState`, `PowerCreateRequest`, `PowerSetRequest`, `PowerClearRequest`, `SendInput`, `SetConsoleCtrlHandler`) e a classe `AwakeSession`.
 - `src/Program.cs`: ponto de entrada, tratamento de encerramento (`Ctrl+C` e eventos de console), textos de saída e constante `Version`.
@@ -13,6 +14,7 @@ Utilitário de linha de comando nativo para Windows (`quero-cafe.exe`) compilado
 - `build.ps1`: compilação do executável e dos testes (com `/warnaserror+`).
 - `install.ps1`: compila o projeto e adiciona `bin\` ao `PATH` do usuário.
 - `uninstall.ps1`: remove `bin\` do `PATH` do usuário (e opcionalmente apaga `bin\` com `-RemoveBin`).
+- `packaging/winget/New-WingetManifest.ps1`: gera e valida os manifestos do WinGet para `riserrad.quero-cafe`.
 - `CHANGELOG.md`: histórico de alterações por versão.
 - `docs/pt-BR/`: versões em português (`pt-BR`) das documentações do projeto.
 

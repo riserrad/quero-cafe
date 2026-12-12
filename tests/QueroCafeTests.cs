@@ -147,6 +147,18 @@ namespace QueroCafe.Tests
             Assert(verRes.ExitCode == 0 && verRes.StdOut.Contains("quero-cafe 1.0.0"),
                 "E2E: --version");
 
+            FileVersionInfo versionInfo = FileVersionInfo.GetVersionInfo(exePath);
+            Assert(versionInfo.ProductName == "quero-cafe",
+                string.Format("E2E: PE ProductName esperado 'quero-cafe', obtido '{0}'", versionInfo.ProductName));
+            Assert(versionInfo.CompanyName == "Ricardo Serradas",
+                string.Format("E2E: PE CompanyName esperado 'Ricardo Serradas', obtido '{0}'", versionInfo.CompanyName));
+            Assert(versionInfo.ProductVersion == "1.0.0",
+                string.Format("E2E: PE ProductVersion esperado '1.0.0', obtido '{0}'", versionInfo.ProductVersion));
+            Assert(versionInfo.FileVersion == "1.0.0.0",
+                string.Format("E2E: PE FileVersion esperado '1.0.0.0', obtido '{0}'", versionInfo.FileVersion));
+            Assert(verRes.StdOut.Trim() == string.Format("quero-cafe {0}", versionInfo.ProductVersion),
+                "E2E: --version corresponde ao PE ProductVersion");
+
             ProcessResult invalidRes = RunExe(exePath, "--invalido");
             Assert(invalidRes.ExitCode == 2 && !string.IsNullOrWhiteSpace(invalidRes.StdErr),
                 "E2E: --invalido");

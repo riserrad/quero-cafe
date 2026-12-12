@@ -32,3 +32,6 @@ Desktop.ini
 *.bak
 *.swp
 *~
+
+# Packaging outputs
+packaging/winget/out/

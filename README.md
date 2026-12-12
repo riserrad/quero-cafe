@@ -23,7 +23,19 @@ Lightweight, native command-line utility to keep Windows awake without relying o
 
 ## Installation
 
-### Option 1: Build from source (recommended)
+### Option 1: Install via WinGet (recommended)
+
+```powershell
+winget install riserrad.quero-cafe
+```
+
+After installation, open a new terminal and run `quero-cafe` from any directory. To update later:
+
+```powershell
+winget upgrade riserrad.quero-cafe
+```
+
+### Option 2: Build from source
 
 ```powershell
 git clone https://github.com/riserrad/quero-cafe.git
@@ -33,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 The script compiles `bin\quero-cafe.exe` and adds the `bin\` folder to your user `PATH`. Afterwards, open a new terminal and run `quero-cafe` from any directory.
 
-### Option 2: Download prebuilt binary (GitHub Releases)
+### Option 3: Download prebuilt binary (GitHub Releases)
 
 1. Download `quero-cafe.exe` and `SHA256SUMS.txt` from the repository's **Releases** page.
 2. Verify the executable integrity before running it:
@@ -94,10 +106,13 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ## Uninstallation
 
 ```powershell
-# Remove bin\ from the user PATH
+# If installed via WinGet
+winget uninstall riserrad.quero-cafe
+
+# If installed from source: remove bin\ from the user PATH
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
-# Remove from the user PATH and delete the bin\ folder
+# If installed from source: remove from the user PATH and delete the bin\ folder
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveBin
 ```
 

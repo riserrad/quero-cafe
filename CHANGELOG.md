@@ -18,4 +18,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Clean shutdown handling (`Ctrl+C` and console events) releasing power requests on the main thread.
 - `build.ps1`, `install.ps1`, and `uninstall.ps1` scripts.
 - Unit, Win32, and E2E test suite (`tests/QueroCafeTests.cs`).
-- GitHub Actions workflows for CI (`ci.yml`) and automated GitHub Releases publishing (`release.yml`).
+- GitHub Actions workflows for CI (`ci.yml`), automated GitHub Releases publishing (`release.yml`), and WinGet publishing (`winget.yml`).
+- Win32/PE assembly version metadata (`src/AssemblyInfo.cs`) embedded in `quero-cafe.exe`.
+- WinGet manifest generator (`packaging/winget/New-WingetManifest.ps1`) for `riserrad.quero-cafe`.

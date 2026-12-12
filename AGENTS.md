@@ -6,6 +6,7 @@ Native Windows command-line utility (`quero-cafe.exe`) compiled with the built-i
 
 ## Repository Map
 
+- `src/AssemblyInfo.cs`: Win32/PE assembly metadata (keep version attributes synchronized with `Program.Version`).
 - `src/CliOptions.cs`: CLI argument parser (`--forte`, `-t`/`--tempo`, `-h`/`--help`, `-v`/`--version`).
 - `src/NativePower.cs`: Win32 API P/Invoke declarations (`SetThreadExecutionState`, `PowerCreateRequest`, `PowerSetRequest`, `PowerClearRequest`, `SendInput`, `SetConsoleCtrlHandler`) and the `AwakeSession` class.
 - `src/Program.cs`: entry point, shutdown handling (`Ctrl+C` and console events), output texts, and `Version` constant.
@@ -13,6 +14,7 @@ Native Windows command-line utility (`quero-cafe.exe`) compiled with the built-i
 - `build.ps1`: builds the executable and test suite (with `/warnaserror+`).
 - `install.ps1`: builds the project and adds `bin\` to the user `PATH`.
 - `uninstall.ps1`: removes `bin\` from the user `PATH` (and optionally deletes `bin\` with `-RemoveBin`).
+- `packaging/winget/New-WingetManifest.ps1`: generates and validates WinGet manifests for `riserrad.quero-cafe`.
 - `CHANGELOG.md`: version history.
 - `docs/pt-BR/`: Brazilian Portuguese (`pt-BR`) versions of the project documentation.
 

@@ -23,7 +23,19 @@ Utilitário de linha de comando leve e nativo para manter o Windows acordado sem
 
 ## Instalação
 
-### Opção 1: Compilar a partir do código-fonte (recomendado)
+### Opção 1: Instalar via WinGet (recomendado)
+
+```powershell
+winget install riserrad.quero-cafe
+```
+
+Após a instalação, abra um novo terminal e use `quero-cafe` de qualquer diretório. Para atualizar futuramente:
+
+```powershell
+winget upgrade riserrad.quero-cafe
+```
+
+### Opção 2: Compilar a partir do código-fonte
 
 ```powershell
 git clone https://github.com/riserrad/quero-cafe.git
@@ -33,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 O script compila `bin\quero-cafe.exe` e adiciona a pasta `bin\` ao `PATH` do usuário. Após isso, abra um novo terminal e use `quero-cafe` de qualquer diretório.
 
-### Opção 2: Baixar binário pronto (GitHub Releases)
+### Opção 3: Baixar binário pronto (GitHub Releases)
 
 1. Baixe `quero-cafe.exe` e `SHA256SUMS.txt` na página de **Releases** do repositório.
 2. Verifique a integridade do executável antes de usar:
@@ -94,10 +106,13 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ## Desinstalação
 
 ```powershell
-# Remove bin\ do PATH do usuário
+# Se instalado via WinGet
+winget uninstall riserrad.quero-cafe
+
+# Se instalado a partir do código-fonte: remove bin\ do PATH do usuário
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
-# Remove do PATH do usuário e apaga a pasta bin\
+# Se instalado a partir do código-fonte: remove do PATH do usuário e apaga a pasta bin\
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveBin
 ```
 

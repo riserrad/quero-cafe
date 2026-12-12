@@ -1,0 +1,22 @@
+name: Publish to WinGet
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to publish to WinGet (e.g., v1.0.1)"
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Publish to WinGet
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: riserrad.quero-cafe
+          installers-regex: '^quero-cafe\.exe$'
+          release-tag: ${{ inputs.release_tag }}
+          release-notes-url: https://github.com/${{ github.repository }}/releases/tag/${{ inputs.release_tag }}
+          token: ${{ secrets.WINGET_TOKEN }}
