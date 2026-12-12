@@ -11,9 +11,10 @@ Lightweight, native command-line utility to keep Windows awake without relying o
 ## Features
 
 - **Zero dependencies**: compiled with the `.NET Framework 4.x` built into Windows.
+- **Bilingual CLI (`en-US` / `pt-BR`)**: automatically detects the Windows display language (`pt-BR` uses Portuguese, any other language uses `en-US`) and lets users configure or override the language.
 - **Default mode**: prevents the system from going to sleep due to idle timeout.
-- **Strong mode (`--forte`)**: prevents both system and display sleep, wakes the display, and sends a subtle periodic `F15` keystroke every 59 seconds to prevent idle lock and Away status.
-- **Optional timeout (`-t` / `--tempo`)**: exits automatically after the configured duration.
+- **Strong mode (`--strong` / `--forte`)**: prevents both system and display sleep, wakes the display, and sends a subtle periodic `F15` keystroke every 59 seconds to prevent idle lock and Away status.
+- **Optional timeout (`-t` / `--time` / `--tempo`)**: exits automatically after the configured duration.
 - **Clean shutdown**: releases power requests on the main thread when the timer finishes or when `Ctrl+C` is pressed.
 
 ## Prerequisites
@@ -62,12 +63,19 @@ The script compiles `bin\quero-cafe.exe` and adds the `bin\` folder to your user
 quero-cafe
 
 # Strong mode: prevents system and display sleep + periodic F15 pulse every 59s
+quero-cafe --strong
 quero-cafe --forte
 
 # With a timeout in seconds (e.g., 1 hour = 3600s, or 30 minutes = 1800s)
-quero-cafe --forte -t 3600
+quero-cafe --strong -t 3600
 quero-cafe -t 1800
-quero-cafe --tempo=0.5
+quero-cafe --time=0.5
+
+# Language configuration and per-run override
+quero-cafe --set-lang en-US
+quero-cafe --set-lang pt-BR
+quero-cafe --set-lang auto
+quero-cafe --lang en-US --strong
 ```
 
 ## Options
@@ -75,10 +83,31 @@ quero-cafe --tempo=0.5
 | Option | Description |
 | ------ | ----------- |
 | *(no options)* | Prevents system sleep due to idle timeout. |
-| `--forte` | Prevents system and display sleep, wakes the display, and sends a periodic `F15` keystroke every 59s. |
-| `-t`, `--tempo <sec>` | Sets the duration in seconds before exiting automatically (accepts integers or dot-separated decimals). |
+| `--strong`, `--forte` | Prevents system and display sleep, wakes the display, and sends a periodic `F15` keystroke every 59s. |
+| `-t`, `--time`, `--tempo <sec>` | Sets the duration in seconds before exiting automatically (accepts integers or dot-separated decimals). |
+| `--lang <code>` | Overrides the CLI language for this execution only (see [Language](#language) below). |
+| `--set-lang <code\|auto>` | Saves the default user language to `%APPDATA%\quero-cafe\config.ini`, or `auto` to follow Windows (see [Language](#language) below). |
 | `-h`, `--help` | Displays help information. |
 | `-v`, `--version` | Displays the version. |
+
+## Language
+
+### Supported Languages
+
+| Code | Language |
+| ---- | -------- |
+| `en-US` | English (United States) |
+| `pt-BR` | Portuguese (Brazil) |
+| `auto` | Automatic — uses the Windows display language (`--set-lang` only) |
+
+### Language Precedence
+
+`quero-cafe` resolves the active language in this order of precedence:
+
+1. **`--lang <code>`**: overrides the language for the current execution.
+2. **`QUERO_CAFE_LANG` environment variable**: overrides saved configuration when set to `en-US` or `pt-BR`.
+3. **Saved user configuration (`%APPDATA%\quero-cafe\config.ini`)**: configured via `quero-cafe --set-lang <code|auto>`.
+4. **Windows display language**: uses `pt-BR` when Windows is in Portuguese (Brazil), and `en-US` for any other display language.
 
 ## Exit Codes
 
@@ -92,9 +121,9 @@ quero-cafe --tempo=0.5
 
 `quero-cafe` relies exclusively on native Windows APIs:
 
-1. **`SetThreadExecutionState` (`kernel32.dll`)**: maintains a continuous execution state (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` in default mode, adding `ES_DISPLAY_REQUIRED` in `--forte` mode).
-2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: creates explicit power requests (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired`, and in `--forte` mode `PowerRequestDisplayRequired`) that are cleared upon exit.
-3. **`SendInput` (`user32.dll`)**: only in `--forte` mode, sends a virtual `F15` keypress every 59s (a neutral key that does not interfere with normal typing). If the environment restricts `SendInput`, a non-fatal warning is printed to `stderr` and the power APIs remain active.
+1. **`SetThreadExecutionState` (`kernel32.dll`)**: maintains a continuous execution state (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` in default mode, adding `ES_DISPLAY_REQUIRED` in `--strong` / `--forte` mode).
+2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: creates explicit power requests (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired`, and in `--strong` / `--forte` mode `PowerRequestDisplayRequired`) that are cleared upon exit.
+3. **`SendInput` (`user32.dll`)**: only in `--strong` / `--forte` mode, sends a virtual `F15` keypress every 59s (a neutral key that does not interfere with normal typing). If the environment restricts `SendInput`, a non-fatal warning is printed to `stderr` and the power APIs remain active.
 
 ## Build and Tests
 
@@ -112,7 +141,7 @@ winget uninstall quero-cafe
 # If installed from source: remove bin\ from the user PATH
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
-# If installed from source: remove from the user PATH and delete the bin\ folder
+# If installed from source: remove from the user PATH, delete bin\, and delete saved config.ini
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveBin
 ```
 

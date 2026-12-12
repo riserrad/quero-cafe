@@ -6,6 +6,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-11
+
+### Added
+
+- Internationalized CLI interface supporting English (`en-US`) and Brazilian Portuguese (`pt-BR`), including help text, status messages, syntax/runtime errors, and Windows power request descriptions (`NativePower.AwakeSession`).
+- Automatic OS display language detection (`pt-BR` when Windows is set to `pt-BR`; `en-US` for all other languages).
+- Persistent user language configuration in `%APPDATA%\quero-cafe\config.ini` via `--set-lang <en-US|pt-BR|auto>`.
+- Per-execution language overrides via `--lang <en-US|pt-BR>` and the `QUERO_CAFE_LANG` environment variable (precedence: `--lang` > `QUERO_CAFE_LANG` > saved config > Windows display language).
+- English CLI flag aliases `--strong` (alias for `--forte`) and `--time` (alias for `--tempo`).
+
+### Changed
+
+- `uninstall.ps1 -RemoveBin` now also removes `%APPDATA%\quero-cafe\config.ini` when present.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added

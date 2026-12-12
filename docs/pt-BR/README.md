@@ -11,9 +11,10 @@ Utilitário de linha de comando leve e nativo para manter o Windows acordado sem
 ## Recursos
 
 - **Zero dependências**: compilado com o `.NET Framework 4.x` integrado ao próprio Windows.
+- **CLI bilíngue (`pt-BR` / `en-US`)**: detecta automaticamente o idioma de exibição do Windows (`pt-BR` usa português; qualquer outro idioma usa `en-US`) e permite configurar ou sobrescrever o idioma.
 - **Modo padrão**: impede a suspensão do sistema por ociosidade.
-- **Modo forte (`--forte`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
-- **Tempo limite opcional (`-t` / `--tempo`)**: encerra automaticamente após a duração configurada.
+- **Modo forte (`--forte` / `--strong`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
+- **Tempo limite opcional (`-t` / `--tempo` / `--time`)**: encerra automaticamente após a duração configurada.
 - **Encerramento limpo**: libera os requests de energia na thread principal ao finalizar o tempo ou ao pressionar `Ctrl+C`.
 
 ## Pré-requisitos
@@ -63,11 +64,18 @@ quero-cafe
 
 # Modo forte: impede suspensão do sistema e da tela + pulso periódico com F15 a cada 59s
 quero-cafe --forte
+quero-cafe --strong
 
 # Com tempo limite em segundos (ex: 1 hora = 3600s, ou 30 minutos = 1800s)
 quero-cafe --forte -t 3600
 quero-cafe -t 1800
 quero-cafe --tempo=0.5
+
+# Configuração de idioma e override por execução
+quero-cafe --set-lang en-US
+quero-cafe --set-lang pt-BR
+quero-cafe --set-lang auto
+quero-cafe --lang en-US --strong
 ```
 
 ## Opções
@@ -75,10 +83,31 @@ quero-cafe --tempo=0.5
 | Opção | Descrição |
 | ----- | --------- |
 | *(sem opções)* | Impede a suspensão do sistema por ociosidade. |
-| `--forte` | Impede suspensão do sistema e da tela, acorda a tela e envia pulso periódico com a tecla `F15` a cada 59s. |
-| `-t`, `--tempo <seg>` | Define a duração em segundos antes de encerrar automaticamente (aceita inteiros ou decimais com ponto). |
+| `--forte`, `--strong` | Impede suspensão do sistema e da tela, acorda a tela e envia pulso periódico com a tecla `F15` a cada 59s. |
+| `-t`, `--tempo`, `--time <seg>` | Define a duração em segundos antes de encerrar automaticamente (aceita inteiros ou decimais com ponto). |
+| `--lang <código>` | Define o idioma da CLI apenas para esta execução (veja [Idioma](#idioma) abaixo). |
+| `--set-lang <código\|auto>` | Salva o idioma padrão do usuário em `%APPDATA%\quero-cafe\config.ini`, ou `auto` para seguir o Windows (veja [Idioma](#idioma) abaixo). |
 | `-h`, `--help` | Exibe a ajuda. |
 | `-v`, `--version` | Exibe a versão. |
+
+## Idioma
+
+### Idiomas suportados
+
+| Código | Idioma |
+| ------ | ------ |
+| `pt-BR` | Português (Brasil) |
+| `en-US` | Inglês (Estados Unidos) |
+| `auto` | Automático — usa o idioma de exibição do Windows (apenas em `--set-lang`) |
+
+### Precedência de idioma
+
+O `quero-cafe` resolve o idioma ativo nesta ordem de precedência:
+
+1. **`--lang <código>`**: sobrescreve o idioma apenas para a execução atual.
+2. **Variável de ambiente `QUERO_CAFE_LANG`**: sobrescreve a configuração salva quando definida como `pt-BR` ou `en-US`.
+3. **Configuração salva do usuário (`%APPDATA%\quero-cafe\config.ini`)**: definida com `quero-cafe --set-lang <código|auto>`.
+4. **Idioma de exibição do Windows**: usa `pt-BR` se o Windows estiver em Português (Brasil), e `en-US` em qualquer outro idioma.
 
 ## Códigos de saída
 
@@ -92,9 +121,9 @@ quero-cafe --tempo=0.5
 
 O `quero-cafe` utiliza exclusivamente APIs nativas do Windows:
 
-1. **`SetThreadExecutionState` (`kernel32.dll`)**: mantém o estado de execução contínuo (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` no modo padrão, adicionando `ES_DISPLAY_REQUIRED` no modo `--forte`).
-2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: cria solicitações explícitas de energia (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired` e, em `--forte`, `PowerRequestDisplayRequired`) que são limpas ao encerrar.
-3. **`SendInput` (`user32.dll`)**: apenas no modo `--forte`, envia a cada 59s um pressionamento virtual da tecla `F15` (tecla neutra que não interfere na digitação normal). Caso o ambiente restrinja `SendInput`, um aviso não-fatal é exibido em `stderr` e as APIs de energia continuam ativas.
+1. **`SetThreadExecutionState` (`kernel32.dll`)**: mantém o estado de execução contínuo (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` no modo padrão, adicionando `ES_DISPLAY_REQUIRED` no modo `--forte` / `--strong`).
+2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: cria solicitações explícitas de energia (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired` e, em `--forte` / `--strong`, `PowerRequestDisplayRequired`) que são limpas ao encerrar.
+3. **`SendInput` (`user32.dll`)**: apenas no modo `--forte` / `--strong`, envia a cada 59s um pressionamento virtual da tecla `F15` (tecla neutra que não interfere na digitação normal). Caso o ambiente restrinja `SendInput`, um aviso não-fatal é exibido em `stderr` e as APIs de energia continuam ativas.
 
 ## Build e Testes
 
@@ -112,7 +141,7 @@ winget uninstall quero-cafe
 # Se instalado a partir do código-fonte: remove bin\ do PATH do usuário
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
-# Se instalado a partir do código-fonte: remove do PATH do usuário e apaga a pasta bin\
+# Se instalado a partir do código-fonte: remove do PATH do usuário, apaga a pasta bin\ e remove o config.ini salvo
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveBin
 ```
 

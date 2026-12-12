@@ -154,6 +154,11 @@ namespace QueroCafe
             public bool ExecutionRequestActive { get; private set; }
 
             public AwakeSession(bool strong)
+                : this(strong, Localization.DetectOsLanguage())
+            {
+            }
+
+            public AwakeSession(bool strong, AppLanguage language)
             {
                 if (strong)
                 {
@@ -172,9 +177,7 @@ namespace QueroCafe
                 REASON_CONTEXT context = new REASON_CONTEXT();
                 context.Version = POWER_REQUEST_CONTEXT_VERSION;
                 context.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING;
-                context.SimpleReasonString = strong
-                    ? "quero-cafe --forte: mantendo sistema e tela acordados"
-                    : "quero-cafe: mantendo sistema acordado";
+                context.SimpleReasonString = Messages.PowerRequestReason(strong, language);
 
                 IntPtr handle = PowerCreateRequest(ref context);
                 if (handle != IntPtr.Zero && handle != INVALID_HANDLE_VALUE)
@@ -191,7 +194,7 @@ namespace QueroCafe
                 if (!ExecutionStateActive && !SystemRequestActive)
                 {
                     Dispose();
-                    throw new InvalidOperationException("Não foi possível ativar o bloqueio de suspensão nas APIs de energia do Windows.");
+                    throw new InvalidOperationException(Messages.PowerApiFailure(language));
                 }
             }
 
