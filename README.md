@@ -107,7 +107,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ```powershell
 # If installed via WinGet
-winget uninstall riserrad.quero-cafe
+winget uninstall quero-cafe
 
 # If installed from source: remove bin\ from the user PATH
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
