@@ -7,7 +7,7 @@ namespace QueroCafe
 {
     internal static class Program
     {
-        private const string Version = "1.0.0";
+        private const string Version = "1.0.1";
         private const int PulseIntervalMs = 59000;
 
         private const uint CTRL_CLOSE_EVENT = 2u;
@@ -18,17 +18,20 @@ namespace QueroCafe
 
         private static int Main(string[] args)
         {
-            CliOptions options = CliOptions.Parse(args);
+            AppLanguage baseLanguage = Localization.ResolveBaseLanguage();
+            CliOptions options = CliOptions.Parse(args, baseLanguage);
+            AppLanguage activeLanguage = options.EffectiveLanguage;
+
             if (options.ErrorMessage != null)
             {
                 Console.Error.WriteLine(options.ErrorMessage);
-                Console.Error.WriteLine("Uso: quero-cafe [--forte] [-t <segundos>]");
+                Console.Error.WriteLine(Messages.UsageLine(activeLanguage));
                 return 2;
             }
 
             if (options.ShowHelp)
             {
-                PrintHelp();
+                PrintHelp(activeLanguage);
                 return 0;
             }
 
@@ -36,6 +39,30 @@ namespace QueroCafe
             {
                 Console.WriteLine(string.Format("quero-cafe {0}", Version));
                 return 0;
+            }
+
+            if (options.HasSetLanguage)
+            {
+                try
+                {
+                    UserConfig.SaveLanguage(options.SetLanguageValue);
+                    if (options.SetLanguageValue.HasValue)
+                    {
+                        Console.WriteLine(Messages.LanguageSaved(options.SetLanguageValue.Value));
+                    }
+                    else
+                    {
+                        AppLanguage osLanguage = Localization.DetectOsLanguage();
+                        Console.WriteLine(Messages.LanguageResetAuto(osLanguage));
+                    }
+
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(Messages.RuntimeError(ex.Message, activeLanguage));
+                    return 1;
+                }
             }
 
             using (ManualResetEvent stopEvent = new ManualResetEvent(false))
@@ -72,9 +99,9 @@ namespace QueroCafe
 
                 try
                 {
-                    using (AwakeSessionWrapper sessionWrapper = new AwakeSessionWrapper(options.Strong))
+                    using (AwakeSessionWrapper sessionWrapper = new AwakeSessionWrapper(options.Strong, activeLanguage))
                     {
-                        PrintStartupMessage(options);
+                        PrintStartupMessage(options, activeLanguage);
 
                         bool pulseWarningLogged = false;
                         if (options.Strong)
@@ -83,9 +110,7 @@ namespace QueroCafe
                             if (!NativePower.SendUserActivityPulse(out win32Error) && !pulseWarningLogged)
                             {
                                 pulseWarningLogged = true;
-                                Console.Error.WriteLine(string.Format(
-                                    "Aviso: pulso de atividade (SendInput) indisponível (Win32 {0}); mantendo apenas APIs de energia.",
-                                    win32Error));
+                                Console.Error.WriteLine(Messages.SendInputUnavailableWarning(win32Error, activeLanguage));
                             }
                         }
 
@@ -141,9 +166,7 @@ namespace QueroCafe
                                 if (!NativePower.SendUserActivityPulse(out win32Error) && !pulseWarningLogged)
                                 {
                                     pulseWarningLogged = true;
-                                    Console.Error.WriteLine(string.Format(
-                                        "Aviso: pulso de atividade (SendInput) indisponível (Win32 {0}); mantendo apenas APIs de energia.",
-                                        win32Error));
+                                    Console.Error.WriteLine(Messages.SendInputUnavailableWarning(win32Error, activeLanguage));
                                 }
                             }
                         }
@@ -157,18 +180,18 @@ namespace QueroCafe
 
                     if (wasInterrupted)
                     {
-                        Console.WriteLine("quero-cafe encerrado.");
+                        Console.WriteLine(Messages.StoppedInterrupted(activeLanguage));
                     }
                     else
                     {
-                        Console.WriteLine("Tempo concluído. quero-cafe encerrado.");
+                        Console.WriteLine(Messages.StoppedTimeout(activeLanguage));
                     }
 
                     return 0;
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine(string.Format("Erro: {0}", ex.Message));
+                    Console.Error.WriteLine(Messages.RuntimeError(ex.Message, activeLanguage));
                     return 1;
                 }
                 finally
@@ -179,54 +202,37 @@ namespace QueroCafe
             }
         }
 
-        private static void PrintStartupMessage(CliOptions options)
+        private static void PrintStartupMessage(CliOptions options, AppLanguage language)
         {
-            string modeLabel = options.Strong
-                ? "Modo forte ativo (--forte): impedindo suspensão do sistema, da tela e simulando atividade periódica."
-                : "Modo padrão ativo: impedindo suspensão do sistema por ociosidade.";
-
-            Console.WriteLine(modeLabel);
+            Console.WriteLine(Messages.StartupModeLabel(options.Strong, language));
 
             if (options.TimeoutSeconds.HasValue)
             {
                 string formattedSeconds = options.TimeoutSeconds.Value.ToString("0.###", CultureInfo.InvariantCulture);
-                Console.WriteLine(string.Format("Duração configurada: {0}s. Pressione Ctrl+C para encerrar antes.", formattedSeconds));
+                Console.WriteLine(Messages.StartupDurationLine(formattedSeconds, language));
             }
             else
             {
-                Console.WriteLine("Pressione Ctrl+C para encerrar.");
+                Console.WriteLine(Messages.StartupStopPrompt(language));
             }
         }
 
-        private static void PrintHelp()
+        private static void PrintHelp(AppLanguage language)
         {
-            Console.WriteLine("quero-cafe - Mantém o Windows acordado pela linha de comando");
-            Console.WriteLine();
-            Console.WriteLine("Uso:");
-            Console.WriteLine("  quero-cafe [opções]");
-            Console.WriteLine();
-            Console.WriteLine("Opções:");
-            Console.WriteLine("  (sem opções)          Impede a suspensão do sistema por ociosidade.");
-            Console.WriteLine("  --forte               Impede suspensão do sistema e da tela, acorda a tela e envia");
-            Console.WriteLine("                        pulso sutil de atividade (tecla F15 a cada 59s) para evitar");
-            Console.WriteLine("                        bloqueio por inatividade e status Ausente.");
-            Console.WriteLine("  -t, --tempo <seg>     Define a duração em segundos antes de encerrar automaticamente.");
-            Console.WriteLine("  -h, --help            Exibe esta ajuda.");
-            Console.WriteLine("  -v, --version         Exibe a versão.");
-            Console.WriteLine();
-            Console.WriteLine("Exemplos:");
-            Console.WriteLine("  quero-cafe");
-            Console.WriteLine("  quero-cafe --forte");
-            Console.WriteLine("  quero-cafe --forte -t 3600");
+            string[] lines = Messages.HelpLines(language);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Console.WriteLine(lines[i]);
+            }
         }
 
         private sealed class AwakeSessionWrapper : IDisposable
         {
             public NativePower.AwakeSession Session { get; private set; }
 
-            public AwakeSessionWrapper(bool strong)
+            public AwakeSessionWrapper(bool strong, AppLanguage language)
             {
-                Session = new NativePower.AwakeSession(strong);
+                Session = new NativePower.AwakeSession(strong, language);
             }
 
             public void Dispose()

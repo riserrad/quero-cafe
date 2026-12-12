@@ -6,6 +6,20 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.0.1] - 2026-12-11
+
+### Adicionado
+
+- Interface de linha de comando internacionalizada com suporte a Inglês (`en-US`) e Português Brasileiro (`pt-BR`), incluindo texto de ajuda, mensagens de status, erros de sintaxe/execução e descrições das solicitações de energia do Windows (`NativePower.AwakeSession`).
+- Detecção automática do idioma de exibição do sistema operacional (`pt-BR` quando o Windows estiver em `pt-BR`; `en-US` nos demais idiomas).
+- Configuração persistente de idioma do usuário em `%APPDATA%\quero-cafe\config.ini` por meio de `--set-lang <pt-BR|en-US|auto>`.
+- Sobrescrita temporária de idioma por execução via `--lang <pt-BR|en-US>` e variável de ambiente `QUERO_CAFE_LANG` (precedência: `--lang` > `QUERO_CAFE_LANG` > configuração salva > idioma de exibição do Windows).
+- Aliases em inglês `--strong` (para `--forte`) e `--time` (para `--tempo`).
+
+### Alterado
+
+- `uninstall.ps1 -RemoveBin` agora também remove `%APPDATA%\quero-cafe\config.ini` quando existente.
+
 ## [1.0.0] - 2026-12-10
 
 ### Adicionado

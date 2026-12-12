@@ -51,6 +51,24 @@ if ($RemoveBin) {
     else {
         Write-Host "Diretório de binários já não existia: $binDir"
     }
+
+    $appData = $env:APPDATA
+    if ([string]::IsNullOrWhiteSpace($appData)) {
+        $appData = [Environment]::GetFolderPath("ApplicationData")
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($appData)) {
+        $configDir = Join-Path $appData "quero-cafe"
+        $configFile = Join-Path $configDir "config.ini"
+        if (Test-Path $configFile) {
+            Remove-Item -Path $configFile -Force
+            Write-Host "Arquivo de configuração removido: $configFile"
+        }
+
+        if ((Test-Path $configDir) -and ((Get-ChildItem -Path $configDir -Force | Measure-Object).Count -eq 0)) {
+            Remove-Item -Path $configDir -Force
+        }
+    }
 }
 
 Write-Host "Desinstalação concluída."
