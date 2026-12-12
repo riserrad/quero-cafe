@@ -117,17 +117,17 @@ $manifestDir = Join-Path $OutputRoot ("manifests\r\riserrad\quero-cafe\" + $Vers
 New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
 
 $versionYaml = @'
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
 
 PackageIdentifier: riserrad.quero-cafe
 PackageVersion: __VERSION__
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
 '@.Replace("__VERSION__", $Version)
 
 $installerYaml = @'
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: riserrad.quero-cafe
 PackageVersion: __VERSION__
@@ -140,11 +140,11 @@ Installers:
     InstallerUrl: __INSTALLER_URL__
     InstallerSha256: __SHA256__
 ManifestType: installer
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
 '@.Replace("__VERSION__", $Version).Replace("__RELEASE_DATE__", $resolvedReleaseDate).Replace("__INSTALLER_URL__", $resolvedUrl).Replace("__SHA256__", $resolvedSha256)
 
 $defaultLocaleYaml = @'
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: riserrad.quero-cafe
 PackageVersion: __VERSION__
@@ -179,11 +179,11 @@ Tags:
   - windows
 ReleaseNotesUrl: https://github.com/riserrad/quero-cafe/releases/tag/v__VERSION__
 ManifestType: defaultLocale
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
 '@.Replace("__VERSION__", $Version)
 
 $ptBrTemplate = @'
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.28.0.schema.json
 
 PackageIdentifier: riserrad.quero-cafe
 PackageVersion: __VERSION__
@@ -213,7 +213,7 @@ Tags:
   - windows
 ReleaseNotesUrl: https://github.com/riserrad/quero-cafe/releases/tag/v__VERSION__
 ManifestType: locale
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
 '@.Replace("__VERSION__", $Version)
 
 $ptBrLocaleYaml = Decode-UnicodeEscapes -Text $ptBrTemplate
