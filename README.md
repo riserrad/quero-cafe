@@ -15,6 +15,7 @@ Lightweight, native command-line utility to keep Windows awake without relying o
 - **Default mode**: prevents the system from going to sleep due to idle timeout.
 - **Strong mode (`--strong` / `--forte`)**: prevents both system and display sleep, wakes the display, and sends a subtle periodic `F15` keystroke every 59 seconds to prevent idle lock and Away status.
 - **Optional timeout (`-t` / `--time` / `--tempo`)**: exits automatically after the configured duration.
+- **Meme-inspired ASCII banner**: displays a "QUERO CAFÉÉÉ!" ASCII art banner when starting an awake session.
 - **Clean shutdown**: releases power requests on the main thread when the timer finishes or when `Ctrl+C` is pressed.
 
 ## Prerequisites

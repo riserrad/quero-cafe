@@ -15,6 +15,7 @@ Utilitário de linha de comando leve e nativo para manter o Windows acordado sem
 - **Modo padrão**: impede a suspensão do sistema por ociosidade.
 - **Modo forte (`--forte` / `--strong`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
 - **Tempo limite opcional (`-t` / `--tempo` / `--time`)**: encerra automaticamente após a duração configurada.
+- **Banner ASCII inspirado no meme**: exibe uma arte ASCII do meme "QUERO CAFÉÉÉ!" ao iniciar a sessão.
 - **Encerramento limpo**: libera os requests de energia na thread principal ao finalizar o tempo ou ao pressionar `Ctrl+C`.
 
 ## Pré-requisitos

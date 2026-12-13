@@ -204,6 +204,13 @@ namespace QueroCafe
 
         private static void PrintStartupMessage(CliOptions options, AppLanguage language)
         {
+            string[] bannerLines = Messages.StartupBannerLines();
+            for (int i = 0; i < bannerLines.Length; i++)
+            {
+                Console.WriteLine(bannerLines[i]);
+            }
+
+            Console.WriteLine();
             Console.WriteLine(Messages.StartupModeLabel(options.Strong, language));
 
             if (options.TimeoutSeconds.HasValue)

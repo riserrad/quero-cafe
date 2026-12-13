@@ -16,6 +16,7 @@ namespace QueroCafe.Tests
             string exePath = args.Length > 0 ? args[0] : Path.GetFullPath(@"bin\quero-cafe.exe");
 
             RunLocalizationTests();
+            RunStartupBannerTests();
             RunUserConfigTests();
             RunCliOptionTests();
             RunNativePowerTests();
@@ -100,6 +101,52 @@ namespace QueroCafe.Tests
                 && enHelpText.Contains("Portuguese (Brazil)")
                 && enHelpText.Contains("see Supported"),
                 "Messages: HelpLines(EnUs) contém idiomas suportados");
+        }
+
+        private static void RunStartupBannerTests()
+        {
+            string[] lines = Messages.StartupBannerLines();
+            Assert(lines != null && lines.Length == 17,
+                "Messages: StartupBannerLines retorna 17 linhas");
+
+            if (lines == null)
+            {
+                return;
+            }
+
+            bool hasCaption = false;
+            bool allTrimmedAndBounded = true;
+            bool portraitAsciiOnly = true;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (line == null || line != line.TrimEnd() || line.Length > 80)
+                {
+                    allTrimmedAndBounded = false;
+                }
+
+                if (line != null && line.Contains("Q U E R O   C A F É É É !"))
+                {
+                    hasCaption = true;
+                }
+                else if (line != null && !line.Contains("Q U E R O"))
+                {
+                    for (int j = 0; j < line.Length; j++)
+                    {
+                        char c = line[j];
+                        if (c < 32 || c > 126)
+                        {
+                            portraitAsciiOnly = false;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            Assert(allTrimmedAndBounded, "Messages: StartupBannerLines sem espaços à direita e <= 80 colunas");
+            Assert(hasCaption, "Messages: StartupBannerLines contém legenda 'Q U E R O   C A F É É É !'");
+            Assert(portraitAsciiOnly, "Messages: StartupBannerLines retrato usa apenas ASCII 7-bit imprimível");
         }
 
         private static void RunUserConfigTests()
@@ -367,7 +414,8 @@ namespace QueroCafe.Tests
                     && helpEn.StdOut.Contains("see Supported")
                     && helpEn.StdOut.Contains("Supported Languages:")
                     && helpEn.StdOut.Contains("English (United States)")
-                    && helpEn.StdOut.Contains("Portuguese (Brazil)"),
+                    && helpEn.StdOut.Contains("Portuguese (Brazil)")
+                    && !helpEn.StdOut.Contains("#=+=+*#@@@@@@@##*+"),
                     "E2E: --lang en-US --help");
 
                 ProcessResult helpPt = RunExe(exePath, "--lang pt-BR --help", tempAppData, null);
@@ -379,7 +427,8 @@ namespace QueroCafe.Tests
                     && helpPt.StdOut.Contains("veja Idiomas")
                     && helpPt.StdOut.Contains("Idiomas suportados:")
                     && helpPt.StdOut.Contains("(Brasil)")
-                    && helpPt.StdOut.Contains("(Estados Unidos)"),
+                    && helpPt.StdOut.Contains("(Estados Unidos)")
+                    && !helpPt.StdOut.Contains("#=+=+*#@@@@@@@##*+"),
                     "E2E: --lang pt-BR --help");
 
                 ProcessResult envEn = RunExe(exePath, "--help", tempAppData, "en-US");
@@ -395,7 +444,9 @@ namespace QueroCafe.Tests
                     "E2E: QUERO_CAFE_LANG inválido faz fallback seguro");
 
                 ProcessResult verRes = RunExe(exePath, "--version", tempAppData, null);
-                Assert(verRes.ExitCode == 0 && verRes.StdOut.Contains("quero-cafe 1.0.1"),
+                Assert(verRes.ExitCode == 0
+                    && verRes.StdOut.Contains("quero-cafe 1.0.1")
+                    && !verRes.StdOut.Contains("#=+=+*#@@@@@@@##*+"),
                     "E2E: --version");
 
                 FileVersionInfo versionInfo = FileVersionInfo.GetVersionInfo(exePath);
@@ -427,6 +478,7 @@ namespace QueroCafe.Tests
                 ProcessResult setPt = RunExe(exePath, "--set-lang pt-BR", tempAppData, null);
                 Assert(setPt.ExitCode == 0
                     && setPt.StdOut.Contains("Idioma configurado para: pt-BR.")
+                    && !setPt.StdOut.Contains("#=+=+*#@@@@@@@##*+")
                     && File.Exists(isolatedConfigPath),
                     "E2E: --set-lang pt-BR grava config.ini isolado");
 
@@ -434,6 +486,8 @@ namespace QueroCafe.Tests
                 Assert(timedPt.ExitCode == 0
                     && timedPt.ElapsedMs >= 150
                     && timedPt.ElapsedMs < 5000
+                    && timedPt.StdOut.Contains("#=+=+*#@@@@@@@##*+")
+                    && timedPt.StdOut.Contains("Q U E R O   C A F")
                     && timedPt.StdOut.Contains("quero-cafe encerrado."),
                     string.Format("E2E: -t 0.2 em pt-BR persistido (exit={0}, elapsed={1}ms)", timedPt.ExitCode, timedPt.ElapsedMs));
 
@@ -453,6 +507,8 @@ namespace QueroCafe.Tests
                 Assert(timedStrongEn.ExitCode == 0
                     && timedStrongEn.ElapsedMs >= 150
                     && timedStrongEn.ElapsedMs < 5000
+                    && timedStrongEn.StdOut.Contains("#=+=+*#@@@@@@@##*+")
+                    && timedStrongEn.StdOut.Contains("Q U E R O   C A F")
                     && timedStrongEn.StdOut.Contains("Strong mode active (--strong)")
                     && timedStrongEn.StdOut.Contains("Time completed. quero-cafe stopped."),
                     string.Format("E2E: --strong --time 0.2 em en-US persistido (exit={0}, elapsed={1}ms)", timedStrongEn.ExitCode, timedStrongEn.ElapsedMs));
