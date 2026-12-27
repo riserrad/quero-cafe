@@ -6,6 +6,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `-t` / `--time` / `--tempo` accept `h`, `m` and `s` units (e.g., `30m`, `1h30m`); bare numbers remain seconds.
+- `--until <HH:MM>` keeps the system awake until a local time (tomorrow if already passed).
+- The resolved end time is printed at startup.
+
+### Changed
+
+- Durations above 30 days are now rejected with exit code `2`.
+
 ## [1.0.1] - 2026-12-11
 
 ### Added

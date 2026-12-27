@@ -14,7 +14,7 @@ Lightweight, native command-line utility to keep Windows awake without relying o
 - **Bilingual CLI (`en-US` / `pt-BR`)**: automatically detects the Windows display language (`pt-BR` uses Portuguese, any other language uses `en-US`) and lets users configure or override the language.
 - **Default mode**: prevents the system from going to sleep due to idle timeout.
 - **Strong mode (`--strong` / `--forte`)**: prevents both system and display sleep, wakes the display, and sends a subtle periodic `F15` keystroke every 59 seconds to prevent idle lock and Away status.
-- **Optional timeout (`-t` / `--time` / `--tempo`)**: exits automatically after the configured duration.
+- **Optional timeout (`-t` / `--time` / `--tempo`, or `--until`)**: exits automatically after a duration or at a given time.
 - **Meme-inspired ASCII banner**: displays a "QUERO CAFÉÉÉ!" ASCII art banner when starting an awake session.
 - **Clean shutdown**: releases power requests on the main thread when the timer finishes or when `Ctrl+C` is pressed.
 
@@ -67,10 +67,14 @@ quero-cafe
 quero-cafe --strong
 quero-cafe --forte
 
-# With a timeout in seconds (e.g., 1 hour = 3600s, or 30 minutes = 1800s)
-quero-cafe --strong -t 3600
+# With a duration: bare seconds, or h/m/s units
+quero-cafe --strong -t 1h30m
+quero-cafe -t 30m
 quero-cafe -t 1800
 quero-cafe --time=0.5
+
+# Until a local time (24-hour HH:MM)
+quero-cafe --until 18:30
 
 # Language configuration and per-run override
 quero-cafe --set-lang en-US
@@ -85,11 +89,24 @@ quero-cafe --lang en-US --strong
 | ------ | ----------- |
 | *(no options)* | Prevents system sleep due to idle timeout. |
 | `--strong`, `--forte` | Prevents system and display sleep, wakes the display, and sends a periodic `F15` keystroke every 59s. |
-| `-t`, `--time`, `--tempo <sec>` | Sets the duration in seconds before exiting automatically (accepts integers or dot-separated decimals). |
+| `-t`, `--time`, `--tempo <duration>` | Exits automatically after the duration (see [Durations and end time](#durations-and-end-time)). |
+| `--until <HH:MM>` | Exits automatically at that local time. Cannot be combined with `-t`. |
 | `--lang <code>` | Overrides the CLI language for this execution only (see [Language](#language) below). |
 | `--set-lang <code\|auto>` | Saves the default user language to `%APPDATA%\quero-cafe\config.ini`, or `auto` to follow Windows (see [Language](#language) below). |
 | `-h`, `--help` | Displays help information. |
 | `-v`, `--version` | Displays the version. |
+
+## Durations and end time
+
+`-t` accepts either bare seconds (`3600`, `0.5`) or whole `h`, `m` and `s` units, in that order (`2h`, `30m`, `1h30m`, `1h15s`). The value must be above zero and at most 30 days (`720h`, or `2592000` seconds).
+
+`--until` takes a 24-hour local time (`18:30`, `8:05`):
+
+- If that time has already passed today (or is the current instant), it means tomorrow, and the startup output says so.
+- The end instant is fixed at startup, and the session follows the system clock: if the computer was suspended past that instant, `quero-cafe` exits within about a minute after resume.
+- A time skipped by a daylight saving change moves to the next valid time; a repeated time uses its next occurrence.
+
+With either option, the resolved end time is printed at startup.
 
 ## Language
 
