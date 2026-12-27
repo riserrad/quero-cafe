@@ -6,6 +6,18 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- `-t` / `--tempo` / `--time` aceitam unidades `h`, `m` e `s` (ex.: `30m`, `1h30m`); números puros continuam sendo segundos.
+- `--until <HH:MM>` mantém o sistema acordado até um horário local (amanhã, se já passou).
+- O horário de término é exibido na inicialização.
+
+### Alterado
+
+- Durações acima de 30 dias agora são rejeitadas com código de saída `2`.
+
 ## [1.0.1] - 2026-12-11
 
 ### Adicionado

@@ -1,12 +1,25 @@
 using System;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace QueroCafe
 {
     public sealed class CliOptions
     {
+        // 30 days. Keeps the millisecond arithmetic far away from overflow.
+        public const double MaxTimeoutSeconds = 2592000.0;
+
+        private static readonly Regex UnitDurationPattern = new Regex(
+            @"^(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?\z",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex TimeOfDayPattern = new Regex(
+            @"^([01]?[0-9]|2[0-3]):([0-5][0-9])\z",
+            RegexOptions.CultureInvariant);
+
         public bool Strong { get; private set; }
         public double? TimeoutSeconds { get; private set; }
+        public TimeSpan? Until { get; private set; }
         public bool ShowHelp { get; private set; }
         public bool ShowVersion { get; private set; }
         public AppLanguage? LanguageOverride { get; private set; }
@@ -62,7 +75,7 @@ namespace QueroCafe
 
                     string rawValue = args[++i];
                     double parsed;
-                    if (!TryParsePositiveSeconds(rawValue, out parsed))
+                    if (!TryParseDuration(rawValue, out parsed))
                     {
                         options.ErrorMessage = Messages.InvalidTimeValue(arg, rawValue, effectiveLanguage);
                         return options;
@@ -78,13 +91,34 @@ namespace QueroCafe
                     string flagName = arg.Substring(0, eqIndex);
                     string rawValue = arg.Substring(eqIndex + 1);
                     double parsed;
-                    if (!TryParsePositiveSeconds(rawValue, out parsed))
+                    if (!TryParseDuration(rawValue, out parsed))
                     {
                         options.ErrorMessage = Messages.InvalidTimeValue(flagName, rawValue, effectiveLanguage);
                         return options;
                     }
 
                     options.TimeoutSeconds = parsed;
+                }
+                else if (arg == "--until")
+                {
+                    if (i + 1 >= args.Length)
+                    {
+                        options.ErrorMessage = Messages.MissingUntilValue(arg, effectiveLanguage);
+                        return options;
+                    }
+
+                    if (!TryParseUntilValue(arg, args[++i], effectiveLanguage, options))
+                    {
+                        return options;
+                    }
+                }
+                else if (arg.StartsWith("--until=", StringComparison.Ordinal))
+                {
+                    string rawValue = arg.Substring("--until=".Length);
+                    if (!TryParseUntilValue("--until", rawValue, effectiveLanguage, options))
+                    {
+                        return options;
+                    }
                 }
                 else if (arg == "--lang")
                 {
@@ -149,10 +183,16 @@ namespace QueroCafe
                 }
             }
 
+            if (options.TimeoutSeconds.HasValue && options.Until.HasValue)
+            {
+                options.ErrorMessage = Messages.TimeUntilCombinedError(effectiveLanguage);
+                return options;
+            }
+
             if (options.HasSetLanguage
                 && !options.ShowHelp
                 && !options.ShowVersion
-                && (options.Strong || options.TimeoutSeconds.HasValue || options.LanguageOverride.HasValue))
+                && (options.Strong || options.TimeoutSeconds.HasValue || options.Until.HasValue || options.LanguageOverride.HasValue))
             {
                 options.ErrorMessage = Messages.SetLangCombinedError(effectiveLanguage);
                 return options;
@@ -202,7 +242,7 @@ namespace QueroCafe
                     continue;
                 }
 
-                if (arg == "-t" || arg == "--tempo" || arg == "--time" || arg == "--set-lang")
+                if (arg == "-t" || arg == "--tempo" || arg == "--time" || arg == "--until" || arg == "--set-lang")
                 {
                     i++;
                     continue;
@@ -233,7 +273,27 @@ namespace QueroCafe
             return found;
         }
 
-        private static bool TryParsePositiveSeconds(string rawValue, out double seconds)
+        private static bool TryParseUntilValue(
+            string flagName,
+            string rawValue,
+            AppLanguage effectiveLanguage,
+            CliOptions options)
+        {
+            Match match = TimeOfDayPattern.Match(rawValue);
+            if (!match.Success)
+            {
+                options.ErrorMessage = Messages.InvalidUntilValue(flagName, rawValue, effectiveLanguage);
+                return false;
+            }
+
+            int hours = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            int minutes = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
+            options.Until = new TimeSpan(hours, minutes, 0);
+            return true;
+        }
+
+        // Accepts bare seconds ("90", "0.5") or whole h/m/s units in that order ("1h30m").
+        private static bool TryParseDuration(string rawValue, out double seconds)
         {
             seconds = 0;
             if (string.IsNullOrWhiteSpace(rawValue))
@@ -242,18 +302,90 @@ namespace QueroCafe
             }
 
             double parsed;
-            if (!double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+            if (!double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed)
+                && !TryParseUnitDuration(rawValue, out parsed))
             {
                 return false;
             }
 
-            if (double.IsNaN(parsed) || double.IsInfinity(parsed) || parsed <= 0)
+            if (double.IsNaN(parsed) || parsed <= 0 || parsed > MaxTimeoutSeconds)
             {
                 return false;
             }
 
             seconds = parsed;
             return true;
+        }
+
+        private static bool TryParseUnitDuration(string rawValue, out double seconds)
+        {
+            seconds = 0;
+            Match match = UnitDurationPattern.Match(rawValue);
+            if (!match.Success)
+            {
+                return false;
+            }
+
+            double[] unitSeconds = new double[] { 3600.0, 60.0, 1.0 };
+            bool hasComponent = false;
+            for (int i = 0; i < unitSeconds.Length; i++)
+            {
+                Group group = match.Groups[i + 1];
+                if (!group.Success)
+                {
+                    continue;
+                }
+
+                double amount;
+                if (!double.TryParse(group.Value, NumberStyles.None, CultureInfo.InvariantCulture, out amount))
+                {
+                    return false;
+                }
+
+                seconds += amount * unitSeconds[i];
+                hasComponent = true;
+            }
+
+            return hasComponent;
+        }
+    }
+
+    public static class UntilResolver
+    {
+        // Turns a wall-clock time into the first matching UTC instant after nowUtc.
+        // A time skipped by a DST jump moves to the first valid minute after it;
+        // a time repeated by a DST fall-back uses the first occurrence still ahead.
+        public static DateTime ResolveTargetUtc(DateTime nowUtc, int hour, int minute, TimeZoneInfo zone)
+        {
+            DateTime today = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, zone).Date;
+            for (int dayOffset = 0; ; dayOffset++)
+            {
+                DateTime local = DateTime.SpecifyKind(
+                    today.AddDays(dayOffset).AddHours(hour).AddMinutes(minute), DateTimeKind.Unspecified);
+                while (zone.IsInvalidTime(local))
+                {
+                    local = local.AddMinutes(1);
+                }
+
+                TimeSpan[] offsets = zone.IsAmbiguousTime(local)
+                    ? zone.GetAmbiguousTimeOffsets(local)
+                    : new TimeSpan[] { zone.GetUtcOffset(local) };
+
+                DateTime? best = null;
+                for (int i = 0; i < offsets.Length; i++)
+                {
+                    DateTime candidate = DateTime.SpecifyKind(local - offsets[i], DateTimeKind.Utc);
+                    if (candidate > nowUtc && (!best.HasValue || candidate < best.Value))
+                    {
+                        best = candidate;
+                    }
+                }
+
+                if (best.HasValue)
+                {
+                    return best.Value;
+                }
+            }
         }
     }
 }

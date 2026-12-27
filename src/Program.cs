@@ -9,6 +9,7 @@ namespace QueroCafe
     {
         private const string Version = "1.0.1";
         private const int PulseIntervalMs = 59000;
+        private const string EndTimeFormat = "yyyy-MM-dd HH:mm zzz";
 
         private const uint CTRL_CLOSE_EVENT = 2u;
         private const uint CTRL_LOGOFF_EVENT = 5u;
@@ -101,7 +102,15 @@ namespace QueroCafe
                 {
                     using (AwakeSessionWrapper sessionWrapper = new AwakeSessionWrapper(options.Strong, activeLanguage))
                     {
-                        PrintStartupMessage(options, activeLanguage);
+                        DateTime startUtc = DateTime.UtcNow;
+                        DateTime? untilUtc = null;
+                        if (options.Until.HasValue)
+                        {
+                            untilUtc = UntilResolver.ResolveTargetUtc(
+                                startUtc, options.Until.Value.Hours, options.Until.Value.Minutes, TimeZoneInfo.Local);
+                        }
+
+                        PrintStartupMessage(options, untilUtc, startUtc, activeLanguage);
 
                         bool pulseWarningLogged = false;
                         if (options.Strong)
@@ -116,50 +125,29 @@ namespace QueroCafe
 
                         Stopwatch stopwatch = options.TimeoutSeconds.HasValue ? Stopwatch.StartNew() : null;
                         double timeoutMs = options.TimeoutSeconds.HasValue ? options.TimeoutSeconds.Value * 1000.0 : 0.0;
+                        Stopwatch pulseClock = Stopwatch.StartNew();
 
                         while (true)
                         {
-                            int waitMs;
+                            double remainingMs = double.PositiveInfinity;
                             if (stopwatch != null)
                             {
-                                double remainingDouble = timeoutMs - stopwatch.Elapsed.TotalMilliseconds;
-                                if (remainingDouble <= 0.0)
-                                {
-                                    break;
-                                }
-
-                                long remainingMs = (long)Math.Ceiling(remainingDouble);
-                                if (options.Strong)
-                                {
-                                    waitMs = (int)Math.Min(PulseIntervalMs, remainingMs);
-                                }
-                                else
-                                {
-                                    waitMs = (int)Math.Min(int.MaxValue, remainingMs);
-                                }
-
-                                if (waitMs < 1)
-                                {
-                                    waitMs = 1;
-                                }
+                                remainingMs = timeoutMs - stopwatch.Elapsed.TotalMilliseconds;
                             }
-                            else
+                            else if (untilUtc.HasValue)
                             {
-                                waitMs = options.Strong ? PulseIntervalMs : Timeout.Infinite;
+                                remainingMs = (untilUtc.Value - DateTime.UtcNow).TotalMilliseconds;
                             }
 
-                            if (stopEvent.WaitOne(waitMs))
+                            if (remainingMs <= 0.0)
                             {
                                 break;
                             }
 
-                            if (stopwatch != null && stopwatch.Elapsed.TotalMilliseconds >= timeoutMs)
+                            if (options.Strong && pulseClock.Elapsed.TotalMilliseconds >= PulseIntervalMs)
                             {
-                                break;
-                            }
-
-                            if (options.Strong)
-                            {
+                                pulseClock.Reset();
+                                pulseClock.Start();
                                 sessionWrapper.Session.RefreshExecutionState(true);
 
                                 int win32Error;
@@ -168,6 +156,27 @@ namespace QueroCafe
                                     pulseWarningLogged = true;
                                     Console.Error.WriteLine(Messages.SendInputUnavailableWarning(win32Error, activeLanguage));
                                 }
+                            }
+
+                            double sliceMs = remainingMs;
+                            if (untilUtc.HasValue)
+                            {
+                                // Re-read the wall clock periodically to notice sleep/resume and clock changes.
+                                sliceMs = Math.Min(sliceMs, PulseIntervalMs);
+                            }
+
+                            if (options.Strong)
+                            {
+                                sliceMs = Math.Min(sliceMs, PulseIntervalMs - pulseClock.Elapsed.TotalMilliseconds);
+                            }
+
+                            int waitMs = double.IsPositiveInfinity(sliceMs)
+                                ? Timeout.Infinite
+                                : (int)Math.Max(1.0, Math.Min(int.MaxValue, Math.Ceiling(sliceMs)));
+
+                            if (stopEvent.WaitOne(waitMs))
+                            {
+                                break;
                             }
                         }
                     }
@@ -202,7 +211,7 @@ namespace QueroCafe
             }
         }
 
-        private static void PrintStartupMessage(CliOptions options, AppLanguage language)
+        private static void PrintStartupMessage(CliOptions options, DateTime? untilUtc, DateTime startUtc, AppLanguage language)
         {
             string[] bannerLines = Messages.StartupBannerLines();
             for (int i = 0; i < bannerLines.Length; i++)
@@ -217,11 +226,32 @@ namespace QueroCafe
             {
                 string formattedSeconds = options.TimeoutSeconds.Value.ToString("0.###", CultureInfo.InvariantCulture);
                 Console.WriteLine(Messages.StartupDurationLine(formattedSeconds, language));
+
+                DateTime endUtc = startUtc.AddSeconds(options.TimeoutSeconds.Value);
+                Console.WriteLine(Messages.StartupEndTimeLine(FormatEndTime(endUtc), language));
+            }
+            else if (untilUtc.HasValue)
+            {
+                DateTime startDate = TimeZoneInfo.ConvertTimeFromUtc(startUtc, TimeZoneInfo.Local).Date;
+                if (TimeZoneInfo.ConvertTimeFromUtc(untilUtc.Value, TimeZoneInfo.Local).Date > startDate)
+                {
+                    string requested = options.Until.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+                    Console.WriteLine(Messages.StartupUntilNextDayLine(requested, language));
+                }
+
+                Console.WriteLine(Messages.StartupEndTimeLine(FormatEndTime(untilUtc.Value), language));
+                Console.WriteLine(Messages.StartupStopPrompt(language));
             }
             else
             {
                 Console.WriteLine(Messages.StartupStopPrompt(language));
             }
+        }
+
+        private static string FormatEndTime(DateTime endUtc)
+        {
+            DateTimeOffset local = TimeZoneInfo.ConvertTime(new DateTimeOffset(endUtc), TimeZoneInfo.Local);
+            return local.ToString(EndTimeFormat, CultureInfo.InvariantCulture);
         }
 
         private static void PrintHelp(AppLanguage language)

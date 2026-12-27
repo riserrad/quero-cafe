@@ -8,20 +8,50 @@ namespace QueroCafe
         {
             if (lang == AppLanguage.PtBr)
             {
-                return string.Format("A opção '{0}' exige um valor em segundos (ex: {0} 3600).", flag);
+                return string.Format("A opção '{0}' exige uma duração (ex: {0} 3600, {0} 30m, {0} 1h30m).", flag);
             }
 
-            return string.Format("Option '{0}' requires a value in seconds (e.g., {0} 3600).", flag);
+            return string.Format("Option '{0}' requires a duration (e.g., {0} 3600, {0} 30m, {0} 1h30m).", flag);
         }
 
         public static string InvalidTimeValue(string flag, string rawValue, AppLanguage lang)
         {
             if (lang == AppLanguage.PtBr)
             {
-                return string.Format("Valor inválido para '{0}': '{1}'. Informe um número positivo de segundos.", flag, rawValue);
+                return string.Format("Valor inválido para '{0}': '{1}'. Informe segundos (ex: 3600) ou unidades h/m/s (ex: 1h30m), acima de zero e até 720h (30 dias).", flag, rawValue);
             }
 
-            return string.Format("Invalid value for '{0}': '{1}'. Provide a positive number of seconds.", flag, rawValue);
+            return string.Format("Invalid value for '{0}': '{1}'. Provide seconds (e.g., 3600) or h/m/s units (e.g., 1h30m), above zero and up to 720h (30 days).", flag, rawValue);
+        }
+
+        public static string MissingUntilValue(string flag, AppLanguage lang)
+        {
+            if (lang == AppLanguage.PtBr)
+            {
+                return string.Format("A opção '{0}' exige um horário no formato HH:MM (ex: {0} 18:30).", flag);
+            }
+
+            return string.Format("Option '{0}' requires a time in HH:MM format (e.g., {0} 18:30).", flag);
+        }
+
+        public static string InvalidUntilValue(string flag, string rawValue, AppLanguage lang)
+        {
+            if (lang == AppLanguage.PtBr)
+            {
+                return string.Format("Horário inválido para '{0}': '{1}'. Use HH:MM no formato 24 horas (00:00 a 23:59).", flag, rawValue);
+            }
+
+            return string.Format("Invalid time for '{0}': '{1}'. Use 24-hour HH:MM (00:00 to 23:59).", flag, rawValue);
+        }
+
+        public static string TimeUntilCombinedError(AppLanguage lang)
+        {
+            if (lang == AppLanguage.PtBr)
+            {
+                return "As opções '--tempo' e '--until' não podem ser combinadas.";
+            }
+
+            return "Options '--time' and '--until' cannot be combined.";
         }
 
         public static string MissingLangValue(string flag, AppLanguage lang)
@@ -88,10 +118,10 @@ namespace QueroCafe
         {
             if (lang == AppLanguage.PtBr)
             {
-                return "Uso: quero-cafe [--forte] [-t <segundos>]";
+                return "Uso: quero-cafe [--forte] [-t <duração> | --until <HH:MM>]";
             }
 
-            return "Usage: quero-cafe [--strong] [-t <seconds>]";
+            return "Usage: quero-cafe [--strong] [-t <duration> | --until <HH:MM>]";
         }
 
         public static string LanguageSaved(AppLanguage savedLang)
@@ -176,6 +206,26 @@ namespace QueroCafe
             return string.Format("Configured duration: {0}s. Press Ctrl+C to stop earlier.", formattedSeconds);
         }
 
+        public static string StartupEndTimeLine(string formattedEndTime, AppLanguage lang)
+        {
+            if (lang == AppLanguage.PtBr)
+            {
+                return string.Format("Término previsto: {0}.", formattedEndTime);
+            }
+
+            return string.Format("Ends at: {0}.", formattedEndTime);
+        }
+
+        public static string StartupUntilNextDayLine(string requestedTime, AppLanguage lang)
+        {
+            if (lang == AppLanguage.PtBr)
+            {
+                return string.Format("O horário {0} já passou hoje; usando o de amanhã.", requestedTime);
+            }
+
+            return string.Format("{0} has already passed today; using tomorrow.", requestedTime);
+        }
+
         public static string StartupStopPrompt(AppLanguage lang)
         {
             if (lang == AppLanguage.PtBr)
@@ -256,7 +306,9 @@ namespace QueroCafe
                     "  --forte, --strong         Impede suspensão do sistema e da tela, acorda a tela e envia",
                     "                            pulso sutil de atividade (tecla F15 a cada 59s) para evitar",
                     "                            bloqueio por inatividade e status Ausente.",
-                    "  -t, --tempo, --time <seg> Define a duração em segundos antes de encerrar automaticamente.",
+                    "  -t, --tempo, --time <dur> Encerra após a duração: segundos (3600) ou h/m/s (30m, 1h30m).",
+                    "  --until <HH:MM>           Encerra no horário informado (24h); se já passou, amanhã.",
+                    "                            Não pode ser combinada com -t.",
                     "  --lang <código>           Define o idioma apenas para esta execução (veja Idiomas",
                     "                            suportados abaixo).",
                     "  --set-lang <código|auto>  Salva o idioma padrão do usuário, ou 'auto' para seguir o Windows",
@@ -276,7 +328,8 @@ namespace QueroCafe
                     "Exemplos:",
                     "  quero-cafe",
                     "  quero-cafe --forte",
-                    "  quero-cafe --forte -t 3600",
+                    "  quero-cafe --forte -t 1h30m",
+                    "  quero-cafe --until 18:30",
                     "  quero-cafe --set-lang en-US"
                 };
             }
@@ -293,7 +346,9 @@ namespace QueroCafe
                 "  --strong, --forte         Prevents system and display sleep, wakes the display, and sends",
                 "                            a subtle activity pulse (F15 key every 59s) to prevent idle",
                 "                            lock and Away status.",
-                "  -t, --time, --tempo <sec> Sets the duration in seconds before exiting automatically.",
+                "  -t, --time, --tempo <dur> Exits after a duration: seconds (3600) or h/m/s (30m, 1h30m).",
+                "  --until <HH:MM>           Exits at that 24-hour local time; tomorrow if already passed.",
+                "                            Cannot be combined with -t.",
                 "  --lang <code>             Overrides the language for this execution only (see Supported",
                 "                            Languages below).",
                 "  --set-lang <code|auto>    Saves the default user language, or 'auto' to follow Windows",
@@ -313,7 +368,8 @@ namespace QueroCafe
                 "Examples:",
                 "  quero-cafe",
                 "  quero-cafe --strong",
-                "  quero-cafe --strong -t 3600",
+                "  quero-cafe --strong -t 1h30m",
+                "  quero-cafe --until 18:30",
                 "  quero-cafe --set-lang pt-BR"
             };
         }

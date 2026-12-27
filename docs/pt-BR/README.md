@@ -14,7 +14,7 @@ Utilitário de linha de comando leve e nativo para manter o Windows acordado sem
 - **CLI bilíngue (`pt-BR` / `en-US`)**: detecta automaticamente o idioma de exibição do Windows (`pt-BR` usa português; qualquer outro idioma usa `en-US`) e permite configurar ou sobrescrever o idioma.
 - **Modo padrão**: impede a suspensão do sistema por ociosidade.
 - **Modo forte (`--forte` / `--strong`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
-- **Tempo limite opcional (`-t` / `--tempo` / `--time`)**: encerra automaticamente após a duração configurada.
+- **Tempo limite opcional (`-t` / `--tempo` / `--time`, ou `--until`)**: encerra automaticamente após uma duração ou em um horário.
 - **Banner ASCII inspirado no meme**: exibe uma arte ASCII do meme "QUERO CAFÉÉÉ!" ao iniciar a sessão.
 - **Encerramento limpo**: libera os requests de energia na thread principal ao finalizar o tempo ou ao pressionar `Ctrl+C`.
 
@@ -67,10 +67,14 @@ quero-cafe
 quero-cafe --forte
 quero-cafe --strong
 
-# Com tempo limite em segundos (ex: 1 hora = 3600s, ou 30 minutos = 1800s)
-quero-cafe --forte -t 3600
+# Com duração: segundos puros ou unidades h/m/s
+quero-cafe --forte -t 1h30m
+quero-cafe -t 30m
 quero-cafe -t 1800
 quero-cafe --tempo=0.5
+
+# Até um horário local (HH:MM, 24 horas)
+quero-cafe --until 18:30
 
 # Configuração de idioma e override por execução
 quero-cafe --set-lang en-US
@@ -85,11 +89,24 @@ quero-cafe --lang en-US --strong
 | ----- | --------- |
 | *(sem opções)* | Impede a suspensão do sistema por ociosidade. |
 | `--forte`, `--strong` | Impede suspensão do sistema e da tela, acorda a tela e envia pulso periódico com a tecla `F15` a cada 59s. |
-| `-t`, `--tempo`, `--time <seg>` | Define a duração em segundos antes de encerrar automaticamente (aceita inteiros ou decimais com ponto). |
+| `-t`, `--tempo`, `--time <duração>` | Encerra automaticamente após a duração (veja [Durações e horário de término](#durações-e-horário-de-término)). |
+| `--until <HH:MM>` | Encerra automaticamente nesse horário local. Não pode ser combinada com `-t`. |
 | `--lang <código>` | Define o idioma da CLI apenas para esta execução (veja [Idioma](#idioma) abaixo). |
 | `--set-lang <código\|auto>` | Salva o idioma padrão do usuário em `%APPDATA%\quero-cafe\config.ini`, ou `auto` para seguir o Windows (veja [Idioma](#idioma) abaixo). |
 | `-h`, `--help` | Exibe a ajuda. |
 | `-v`, `--version` | Exibe a versão. |
+
+## Durações e horário de término
+
+`-t` aceita segundos puros (`3600`, `0.5`) ou unidades inteiras `h`, `m` e `s`, nessa ordem (`2h`, `30m`, `1h30m`, `1h15s`). O valor deve ser maior que zero e de no máximo 30 dias (`720h`, ou `2592000` segundos).
+
+`--until` recebe um horário local no formato 24 horas (`18:30`, `8:05`):
+
+- Se esse horário já passou hoje (ou é o instante atual), vale o de amanhã, e a saída inicial avisa isso.
+- O instante de término é fixado na inicialização e a sessão segue o relógio do sistema: se o computador ficou suspenso além desse instante, o `quero-cafe` encerra em até cerca de um minuto após retomar.
+- Um horário pulado pelo horário de verão avança para o próximo horário válido; um horário repetido usa a próxima ocorrência.
+
+Com qualquer uma das opções, o horário de término é exibido na inicialização.
 
 ## Idioma
 
