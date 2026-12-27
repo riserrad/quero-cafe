@@ -3,6 +3,13 @@ using System.Runtime.InteropServices;
 
 namespace QueroCafe
 {
+    public enum AwakeMode
+    {
+        Default,
+        Display,
+        Strong
+    }
+
     public static class NativePower
     {
         public const uint ES_SYSTEM_REQUIRED = 0x00000001u;
@@ -153,20 +160,21 @@ namespace QueroCafe
             public bool DisplayRequestActive { get; private set; }
             public bool ExecutionRequestActive { get; private set; }
 
-            public AwakeSession(bool strong)
-                : this(strong, Localization.DetectOsLanguage())
+            public AwakeSession(AwakeMode mode)
+                : this(mode, Localization.DetectOsLanguage())
             {
             }
 
-            public AwakeSession(bool strong, AppLanguage language)
+            public AwakeSession(AwakeMode mode, AppLanguage language)
             {
-                if (strong)
+                bool keepDisplay = mode != AwakeMode.Default;
+                if (keepDisplay)
                 {
                     SetThreadExecutionState(ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
                 }
 
                 uint flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED;
-                if (strong)
+                if (keepDisplay)
                 {
                     flags |= ES_DISPLAY_REQUIRED;
                 }
@@ -177,14 +185,14 @@ namespace QueroCafe
                 REASON_CONTEXT context = new REASON_CONTEXT();
                 context.Version = POWER_REQUEST_CONTEXT_VERSION;
                 context.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING;
-                context.SimpleReasonString = Messages.PowerRequestReason(strong, language);
+                context.SimpleReasonString = Messages.PowerRequestReason(mode, language);
 
                 IntPtr handle = PowerCreateRequest(ref context);
                 if (handle != IntPtr.Zero && handle != INVALID_HANDLE_VALUE)
                 {
                     _powerRequestHandle = handle;
                     SystemRequestActive = PowerSetRequest(_powerRequestHandle, PowerRequestType.PowerRequestSystemRequired);
-                    if (strong)
+                    if (keepDisplay)
                     {
                         DisplayRequestActive = PowerSetRequest(_powerRequestHandle, PowerRequestType.PowerRequestDisplayRequired);
                     }

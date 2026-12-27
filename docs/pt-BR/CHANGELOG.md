@@ -13,6 +13,7 @@ O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.
 - `-t` / `--tempo` / `--time` aceitam unidades `h`, `m` e `s` (ex.: `30m`, `1h30m`); números puros continuam sendo segundos.
 - `--until <HH:MM>` mantém o sistema acordado até um horário local (amanhã, se já passou).
 - O horário de término é exibido na inicialização.
+- `--display` mantém o sistema e a tela acordados sem enviar teclas `F15` (protetor de tela, bloqueio por inatividade e status Ausente ainda podem ocorrer).
 
 ### Alterado
 

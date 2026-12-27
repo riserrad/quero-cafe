@@ -118,10 +118,10 @@ namespace QueroCafe
         {
             if (lang == AppLanguage.PtBr)
             {
-                return "Uso: quero-cafe [--forte] [-t <duração> | --until <HH:MM>]";
+                return "Uso: quero-cafe [--display | --forte] [-t <duração> | --until <HH:MM>]";
             }
 
-            return "Usage: quero-cafe [--strong] [-t <duration> | --until <HH:MM>]";
+            return "Usage: quero-cafe [--display | --strong] [-t <duration> | --until <HH:MM>]";
         }
 
         public static string LanguageSaved(AppLanguage savedLang)
@@ -182,18 +182,24 @@ namespace QueroCafe
             };
         }
 
-        public static string StartupModeLabel(bool strong, AppLanguage lang)
+        public static string StartupModeLabel(AwakeMode mode, AppLanguage lang)
         {
-            if (lang == AppLanguage.PtBr)
+            bool ptBr = lang == AppLanguage.PtBr;
+            switch (mode)
             {
-                return strong
-                    ? "Modo forte ativo (--forte): impedindo suspensão do sistema, da tela e simulando atividade periódica."
-                    : "Modo padrão ativo: impedindo suspensão do sistema por ociosidade.";
+                case AwakeMode.Strong:
+                    return ptBr
+                        ? "Modo forte ativo (--forte): impedindo suspensão do sistema, da tela e simulando atividade periódica."
+                        : "Strong mode active (--strong): preventing system and display sleep, and simulating periodic activity.";
+                case AwakeMode.Display:
+                    return ptBr
+                        ? "Modo tela ativo (--display): impedindo suspensão do sistema e da tela."
+                        : "Display mode active (--display): preventing system and display sleep.";
+                default:
+                    return ptBr
+                        ? "Modo padrão ativo: impedindo suspensão do sistema por ociosidade."
+                        : "Default mode active: preventing system idle sleep.";
             }
-
-            return strong
-                ? "Strong mode active (--strong): preventing system and display sleep, and simulating periodic activity."
-                : "Default mode active: preventing system idle sleep.";
         }
 
         public static string StartupDurationLine(string formattedSeconds, AppLanguage lang)
@@ -266,18 +272,24 @@ namespace QueroCafe
             return string.Format("Error: {0}", message);
         }
 
-        public static string PowerRequestReason(bool strong, AppLanguage lang)
+        public static string PowerRequestReason(AwakeMode mode, AppLanguage lang)
         {
-            if (lang == AppLanguage.PtBr)
+            bool ptBr = lang == AppLanguage.PtBr;
+            switch (mode)
             {
-                return strong
-                    ? "quero-cafe --forte: mantendo sistema e tela acordados"
-                    : "quero-cafe: mantendo sistema acordado";
+                case AwakeMode.Strong:
+                    return ptBr
+                        ? "quero-cafe --forte: mantendo sistema e tela acordados"
+                        : "quero-cafe --strong: keeping system and display awake";
+                case AwakeMode.Display:
+                    return ptBr
+                        ? "quero-cafe --display: mantendo sistema e tela acordados"
+                        : "quero-cafe --display: keeping system and display awake";
+                default:
+                    return ptBr
+                        ? "quero-cafe: mantendo sistema acordado"
+                        : "quero-cafe: keeping system awake";
             }
-
-            return strong
-                ? "quero-cafe --strong: keeping system and display awake"
-                : "quero-cafe: keeping system awake";
         }
 
         public static string PowerApiFailure(AppLanguage lang)
@@ -303,6 +315,9 @@ namespace QueroCafe
                     "",
                     "Opções:",
                     "  (sem opções)              Impede a suspensão do sistema por ociosidade.",
+                    "  --display                 Impede suspensão do sistema e da tela, sem pulso de teclado.",
+                    "                            Protetor de tela, bloqueio por inatividade e status Ausente",
+                    "                            ainda podem ocorrer.",
                     "  --forte, --strong         Impede suspensão do sistema e da tela, acorda a tela e envia",
                     "                            pulso sutil de atividade (tecla F15 a cada 59s) para evitar",
                     "                            bloqueio por inatividade e status Ausente.",
@@ -327,6 +342,7 @@ namespace QueroCafe
                     "",
                     "Exemplos:",
                     "  quero-cafe",
+                    "  quero-cafe --display",
                     "  quero-cafe --forte",
                     "  quero-cafe --forte -t 1h30m",
                     "  quero-cafe --until 18:30",
@@ -343,6 +359,8 @@ namespace QueroCafe
                 "",
                 "Options:",
                 "  (no options)              Prevents system sleep due to idle timeout.",
+                "  --display                 Prevents system and display sleep, with no keyboard pulse.",
+                "                            The screen saver, idle lock and Away status may still apply.",
                 "  --strong, --forte         Prevents system and display sleep, wakes the display, and sends",
                 "                            a subtle activity pulse (F15 key every 59s) to prevent idle",
                 "                            lock and Away status.",
@@ -367,6 +385,7 @@ namespace QueroCafe
                 "",
                 "Examples:",
                 "  quero-cafe",
+                "  quero-cafe --display",
                 "  quero-cafe --strong",
                 "  quero-cafe --strong -t 1h30m",
                 "  quero-cafe --until 18:30",

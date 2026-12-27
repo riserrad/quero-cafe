@@ -100,7 +100,7 @@ namespace QueroCafe
 
                 try
                 {
-                    using (AwakeSessionWrapper sessionWrapper = new AwakeSessionWrapper(options.Strong, activeLanguage))
+                    using (AwakeSessionWrapper sessionWrapper = new AwakeSessionWrapper(options.Mode, activeLanguage))
                     {
                         DateTime startUtc = DateTime.UtcNow;
                         DateTime? untilUtc = null;
@@ -220,7 +220,7 @@ namespace QueroCafe
             }
 
             Console.WriteLine();
-            Console.WriteLine(Messages.StartupModeLabel(options.Strong, language));
+            Console.WriteLine(Messages.StartupModeLabel(options.Mode, language));
 
             if (options.TimeoutSeconds.HasValue)
             {
@@ -267,9 +267,9 @@ namespace QueroCafe
         {
             public NativePower.AwakeSession Session { get; private set; }
 
-            public AwakeSessionWrapper(bool strong, AppLanguage language)
+            public AwakeSessionWrapper(AwakeMode mode, AppLanguage language)
             {
-                Session = new NativePower.AwakeSession(strong, language);
+                Session = new NativePower.AwakeSession(mode, language);
             }
 
             public void Dispose()
