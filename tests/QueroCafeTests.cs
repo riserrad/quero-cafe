@@ -350,6 +350,29 @@ namespace QueroCafe.Tests
             CliOptions o34 = CliOptions.Parse(new string[] { "-t", "--lang", "en-US" }, AppLanguage.PtBr);
             Assert(o34.ErrorMessage != null && o34.EffectiveLanguage == AppLanguage.PtBr && o34.ErrorMessage.Contains("Valor inválido"),
                 "CliOptions: -t --lang não confunde valor de -t com flag --lang");
+
+            CliOptions p1 = CliOptions.Parse(new string[] { "--display" });
+            Assert(p1.ErrorMessage == null && p1.Display && !p1.Strong && p1.Mode == AwakeMode.Display,
+                "CliOptions P1: --display");
+
+            CliOptions p2 = CliOptions.Parse(new string[] { "--display", "--strong" });
+            Assert(p2.ErrorMessage == null && p2.Display && p2.Strong && p2.Mode == AwakeMode.Strong,
+                "CliOptions P2: --display --strong -> Strong");
+
+            CliOptions p3 = CliOptions.Parse(new string[] { "--forte", "--display" });
+            Assert(p3.ErrorMessage == null && p3.Display && p3.Strong && p3.Mode == AwakeMode.Strong,
+                "CliOptions P3: --forte --display -> Strong");
+
+            CliOptions p4 = CliOptions.Parse(new string[] { "--set-lang", "en-US", "--display" });
+            Assert(p4.ErrorMessage != null, "CliOptions P4: --set-lang combinado com --display falha");
+
+            CliOptions displayPt = CliOptions.Parse(new string[] { "--display", "--lang", "pt-BR" });
+            Assert(displayPt.ErrorMessage == null && displayPt.Mode == AwakeMode.Display
+                && displayPt.EffectiveLanguage == AppLanguage.PtBr,
+                "CliOptions: --display --lang pt-BR");
+
+            Assert(o1.Mode == AwakeMode.Default && o2.Mode == AwakeMode.Strong,
+                "CliOptions: Mode padrão e forte");
         }
 
         private static void RunDurationTests()
@@ -466,18 +489,25 @@ namespace QueroCafe.Tests
             Assert(actualSize == expectedSize,
                 string.Format("NativePower: sizeof(INPUT) esperado {0}, obtido {1}", expectedSize, actualSize));
 
-            using (NativePower.AwakeSession normalSession = new NativePower.AwakeSession(false))
+            using (NativePower.AwakeSession normalSession = new NativePower.AwakeSession(AwakeMode.Default))
             {
-                Assert(normalSession.ExecutionStateActive, "AwakeSession(false): ExecutionStateActive");
-                Assert(normalSession.SystemRequestActive, "AwakeSession(false): SystemRequestActive");
-                Assert(!normalSession.DisplayRequestActive, "AwakeSession(false): DisplayRequestActive == false");
+                Assert(normalSession.ExecutionStateActive, "AwakeSession(Default): ExecutionStateActive");
+                Assert(normalSession.SystemRequestActive, "AwakeSession(Default): SystemRequestActive");
+                Assert(!normalSession.DisplayRequestActive, "AwakeSession(Default): DisplayRequestActive == false");
             }
 
-            using (NativePower.AwakeSession strongSession = new NativePower.AwakeSession(true))
+            using (NativePower.AwakeSession displaySession = new NativePower.AwakeSession(AwakeMode.Display))
             {
-                Assert(strongSession.ExecutionStateActive, "AwakeSession(true): ExecutionStateActive");
-                Assert(strongSession.SystemRequestActive, "AwakeSession(true): SystemRequestActive");
-                Assert(strongSession.DisplayRequestActive, "AwakeSession(true): DisplayRequestActive");
+                Assert(displaySession.ExecutionStateActive, "AwakeSession(Display): ExecutionStateActive");
+                Assert(displaySession.SystemRequestActive, "AwakeSession(Display): SystemRequestActive");
+                Assert(displaySession.DisplayRequestActive, "AwakeSession(Display): DisplayRequestActive");
+            }
+
+            using (NativePower.AwakeSession strongSession = new NativePower.AwakeSession(AwakeMode.Strong))
+            {
+                Assert(strongSession.ExecutionStateActive, "AwakeSession(Strong): ExecutionStateActive");
+                Assert(strongSession.SystemRequestActive, "AwakeSession(Strong): SystemRequestActive");
+                Assert(strongSession.DisplayRequestActive, "AwakeSession(Strong): DisplayRequestActive");
                 strongSession.RefreshExecutionState(true);
             }
 
@@ -520,6 +550,8 @@ namespace QueroCafe.Tests
                     && helpEn.StdOut.Contains("Usage:")
                     && helpEn.StdOut.Contains("--strong")
                     && helpEn.StdOut.Contains("--forte")
+                    && helpEn.StdOut.Contains("--display")
+                    && helpEn.StdOut.Contains("idle lock and Away status may still apply")
                     && helpEn.StdOut.Contains("--set-lang")
                     && helpEn.StdOut.Contains("see Supported")
                     && helpEn.StdOut.Contains("Supported Languages:")
@@ -533,6 +565,8 @@ namespace QueroCafe.Tests
                     && helpPt.StdOut.Contains("Uso:")
                     && helpPt.StdOut.Contains("--forte")
                     && helpPt.StdOut.Contains("--strong")
+                    && helpPt.StdOut.Contains("--display")
+                    && helpPt.StdOut.Contains("ainda podem ocorrer")
                     && helpPt.StdOut.Contains("--set-lang")
                     && helpPt.StdOut.Contains("veja Idiomas")
                     && helpPt.StdOut.Contains("Idiomas suportados:")
@@ -582,6 +616,24 @@ namespace QueroCafe.Tests
                 ProcessResult setCombined = RunExe(exePath, "--set-lang en-US --strong", tempAppData, null);
                 Assert(setCombined.ExitCode == 2 && !string.IsNullOrWhiteSpace(setCombined.StdErr),
                     "E2E: --set-lang combinado com --strong retorna exit 2");
+
+                ProcessResult setDisplay = RunExe(exePath, "--set-lang en-US --display", tempAppData, null);
+                Assert(setDisplay.ExitCode == 2 && !string.IsNullOrWhiteSpace(setDisplay.StdErr),
+                    "E2E: --set-lang combinado com --display retorna exit 2");
+
+                ProcessResult displayEn = RunExe(exePath, "--lang en-US --display -t 0.3", tempAppData, null);
+                Assert(displayEn.ExitCode == 0
+                    && displayEn.StdOut.Contains("Display mode active (--display)")
+                    && !displayEn.StdOut.Contains("activity")
+                    && displayEn.StdOut.Contains("Time completed. quero-cafe stopped."),
+                    string.Format("E2E: --display -t 0.3 em en-US (exit={0})", displayEn.ExitCode));
+
+                ProcessResult displayPtRes = RunExe(exePath, "--lang pt-BR --display -t 0.3", tempAppData, null);
+                Assert(displayPtRes.ExitCode == 0
+                    && displayPtRes.StdOut.Contains("Modo tela ativo (--display)")
+                    && !displayPtRes.StdOut.Contains("atividade")
+                    && displayPtRes.StdOut.Contains("quero-cafe encerrado."),
+                    string.Format("E2E: --display -t 0.3 em pt-BR (exit={0})", displayPtRes.ExitCode));
 
                 string isolatedConfigPath = Path.Combine(Path.Combine(tempAppData, "quero-cafe"), "config.ini");
 

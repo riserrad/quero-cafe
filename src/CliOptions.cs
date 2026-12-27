@@ -18,6 +18,14 @@ namespace QueroCafe
             RegexOptions.CultureInvariant);
 
         public bool Strong { get; private set; }
+        public bool Display { get; private set; }
+
+        // --strong is a superset of --display, so it wins in any order.
+        public AwakeMode Mode
+        {
+            get { return Strong ? AwakeMode.Strong : Display ? AwakeMode.Display : AwakeMode.Default; }
+        }
+
         public double? TimeoutSeconds { get; private set; }
         public TimeSpan? Until { get; private set; }
         public bool ShowHelp { get; private set; }
@@ -56,6 +64,10 @@ namespace QueroCafe
                 if (arg == "--forte" || arg == "--strong")
                 {
                     options.Strong = true;
+                }
+                else if (arg == "--display")
+                {
+                    options.Display = true;
                 }
                 else if (arg == "-h" || arg == "--help")
                 {
@@ -192,7 +204,7 @@ namespace QueroCafe
             if (options.HasSetLanguage
                 && !options.ShowHelp
                 && !options.ShowVersion
-                && (options.Strong || options.TimeoutSeconds.HasValue || options.Until.HasValue || options.LanguageOverride.HasValue))
+                && (options.Strong || options.Display || options.TimeoutSeconds.HasValue || options.Until.HasValue || options.LanguageOverride.HasValue))
             {
                 options.ErrorMessage = Messages.SetLangCombinedError(effectiveLanguage);
                 return options;
