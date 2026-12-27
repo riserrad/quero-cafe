@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace QueroCafe.Tests
 {
@@ -19,6 +20,8 @@ namespace QueroCafe.Tests
             RunStartupBannerTests();
             RunUserConfigTests();
             RunCliOptionTests();
+            RunDurationTests();
+            RunUntilTests();
             RunNativePowerTests();
             RunEndToEndTests(exePath);
 
@@ -349,6 +352,113 @@ namespace QueroCafe.Tests
                 "CliOptions: -t --lang não confunde valor de -t com flag --lang");
         }
 
+        private static void RunDurationTests()
+        {
+            AssertDuration("30s", 30.0);
+            AssertDuration("30m", 1800.0);
+            AssertDuration("2h", 7200.0);
+            AssertDuration("1h30m", 5400.0);
+            AssertDuration("1h30m15s", 5415.0);
+            AssertDuration("1h15s", 3615.0);
+            AssertDuration("90m", 5400.0);
+            AssertDuration("1H30M", 5400.0);
+            AssertDuration("3600", 3600.0);
+            AssertDuration("720h", CliOptions.MaxTimeoutSeconds);
+            AssertDuration("2592000", 2592000.0);
+
+            CliOptions eq = CliOptions.Parse(new string[] { "--time=1h30m" });
+            Assert(eq.ErrorMessage == null && eq.TimeoutSeconds == 5400.0, "Duration: --time=1h30m");
+
+            string[] invalid = new string[]
+            {
+                "", "h", "m", "30x", "30m1h", "1h1h", "1.5h", "-30m", "1h 30m", "30m ", "30m\n", "0m", "0h0s",
+                "720h1s", "721h", "2592001", "2592000.5", "1e300", "Infinity", "NaN", new string('9', 400) + "h"
+            };
+            for (int i = 0; i < invalid.Length; i++)
+            {
+                CliOptions bad = CliOptions.Parse(new string[] { "-t", invalid[i] });
+                Assert(bad.ErrorMessage != null && !bad.TimeoutSeconds.HasValue,
+                    string.Format("Duration: rejeita caso inválido #{0}", i));
+            }
+        }
+
+        private static void AssertDuration(string raw, double expected)
+        {
+            CliOptions o = CliOptions.Parse(new string[] { "-t", raw });
+            Assert(o.ErrorMessage == null && o.TimeoutSeconds == expected,
+                string.Format("Duration: -t {0}", raw));
+        }
+
+        private static void RunUntilTests()
+        {
+            CliOptions u1 = CliOptions.Parse(new string[] { "--until", "18:30" });
+            Assert(u1.ErrorMessage == null && u1.Until == new TimeSpan(18, 30, 0), "Until: --until 18:30");
+
+            CliOptions u2 = CliOptions.Parse(new string[] { "--until=8:05", "--strong" });
+            Assert(u2.ErrorMessage == null && u2.Strong && u2.Until == new TimeSpan(8, 5, 0), "Until: --until=8:05");
+
+            string[] invalid = new string[] { "", "24:00", "12:60", "12", "12:5", "1230", "-1:00", "12:00:00", "12:00\n", "6pm" };
+            for (int i = 0; i < invalid.Length; i++)
+            {
+                CliOptions bad = CliOptions.Parse(new string[] { "--until", invalid[i] });
+                Assert(bad.ErrorMessage != null && !bad.Until.HasValue,
+                    string.Format("Until: rejeita caso inválido #{0}", i));
+            }
+
+            Assert(CliOptions.Parse(new string[] { "--until" }).ErrorMessage != null, "Until: --until sem valor");
+
+            CliOptions both = CliOptions.Parse(new string[] { "-t", "10", "--until", "18:00" });
+            Assert(both.ErrorMessage != null && both.ErrorMessage.Contains("cannot be combined"),
+                "Until: -t com --until falha");
+            CliOptions bothPt = CliOptions.Parse(new string[] { "--until=18:00", "--tempo=10" }, AppLanguage.PtBr);
+            Assert(bothPt.ErrorMessage != null && bothPt.ErrorMessage.Contains("não podem ser combinadas"),
+                "Until: --until com --tempo falha em pt-BR");
+            Assert(CliOptions.Parse(new string[] { "--set-lang", "en-US", "--until", "18:00" }).ErrorMessage != null,
+                "Until: --set-lang combinado com --until falha");
+
+            TimeZoneInfo utc = TimeZoneInfo.Utc;
+            DateTime noon = Utc(2026, 6, 10, 12, 0);
+
+            Assert(UntilResolver.ResolveTargetUtc(noon, 18, 0, utc) == Utc(2026, 6, 10, 18, 0),
+                "Until: horário futuro é hoje");
+            Assert(UntilResolver.ResolveTargetUtc(noon, 8, 0, utc) == Utc(2026, 6, 11, 8, 0),
+                "Until: horário passado é amanhã");
+            Assert(UntilResolver.ResolveTargetUtc(noon, 12, 0, utc) == Utc(2026, 6, 11, 12, 0),
+                "Until: horário igual ao atual é amanhã");
+
+            // Test zone: UTC-3, +1h DST from March 8 02:00 to November 1 02:00.
+            TimeZoneInfo.AdjustmentRule rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+                new DateTime(2000, 1, 1),
+                new DateTime(2099, 12, 31),
+                TimeSpan.FromHours(1),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 8),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 1));
+            TimeZoneInfo dst = TimeZoneInfo.CreateCustomTimeZone(
+                "Test", TimeSpan.FromHours(-3), "Test", "Test", "Test DST",
+                new TimeZoneInfo.AdjustmentRule[] { rule });
+
+            // 01:00 local, before the 02:00 -> 03:00 jump.
+            Assert(UntilResolver.ResolveTargetUtc(Utc(2026, 3, 8, 4, 0), 2, 30, dst) == Utc(2026, 3, 8, 5, 0),
+                "Until: horário inexistente (DST) avança para o primeiro válido");
+
+            // 01:45 local, first pass (UTC-2): 01:30 happens again at UTC-3.
+            Assert(UntilResolver.ResolveTargetUtc(Utc(2026, 11, 1, 3, 45), 1, 30, dst) == Utc(2026, 11, 1, 4, 30),
+                "Until: horário repetido (DST) usa a próxima ocorrência");
+
+            // 00:00 local: the first 01:30 wins.
+            Assert(UntilResolver.ResolveTargetUtc(Utc(2026, 11, 1, 2, 0), 1, 30, dst) == Utc(2026, 11, 1, 3, 30),
+                "Until: horário repetido (DST) usa a primeira ocorrência futura");
+
+            // Next day across the jump is 23 real hours later.
+            Assert(UntilResolver.ResolveTargetUtc(Utc(2026, 3, 7, 15, 0), 12, 0, dst) == Utc(2026, 3, 8, 14, 0),
+                "Until: amanhã atravessando DST");
+        }
+
+        private static DateTime Utc(int year, int month, int day, int hour, int minute)
+        {
+            return new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Utc);
+        }
+
         private static void RunNativePowerTests()
         {
             int expectedSize = IntPtr.Size == 8 ? 40 : 28;
@@ -524,6 +634,29 @@ namespace QueroCafe.Tests
                 Assert(timedDefault.ExitCode == 0 && timedDefault.ElapsedMs >= 200 && timedDefault.ElapsedMs < 5000,
                     string.Format("E2E: -t 0.3 (exit={0}, elapsed={1}ms)", timedDefault.ExitCode, timedDefault.ElapsedMs));
 
+                ProcessResult unitRes = RunExe(exePath, "--lang en-US -t 1s", tempAppData, null);
+                Assert(unitRes.ExitCode == 0
+                    && unitRes.ElapsedMs >= 900
+                    && unitRes.ElapsedMs < 6000
+                    && unitRes.StdOut.Contains("Configured duration: 1s.")
+                    && unitRes.StdOut.Contains("Ends at: "),
+                    string.Format("E2E: -t 1s mostra término (exit={0}, elapsed={1}ms)", unitRes.ExitCode, unitRes.ElapsedMs));
+
+                ProcessResult bothRes = RunExe(exePath, "-t 10 --until 18:00", tempAppData, null);
+                Assert(bothRes.ExitCode == 2 && !string.IsNullOrWhiteSpace(bothRes.StdErr),
+                    "E2E: -t com --until retorna exit 2");
+
+                ProcessResult badUntil = RunExe(exePath, "--until 25:00", tempAppData, null);
+                Assert(badUntil.ExitCode == 2 && !string.IsNullOrWhiteSpace(badUntil.StdErr),
+                    "E2E: --until 25:00 retorna exit 2");
+
+                // A minute that has just passed resolves to tomorrow; read the banner, then kill.
+                string passed = DateTime.Now.AddMinutes(-1).ToString("HH:mm", CultureInfo.InvariantCulture);
+                string untilOutput = ReadStartup(exePath, "--lang en-US --until " + passed, tempAppData, "Press Ctrl+C to stop.");
+                Assert(untilOutput.Contains(passed + " has already passed today; using tomorrow.")
+                    && Regex.IsMatch(untilOutput, @"Ends at: \d{4}-\d{2}-\d{2} \d{2}:\d{2} [+-]\d{2}:\d{2}\."),
+                    "E2E: --until no passado avisa que é amanhã");
+
                 ProcessResult timedStrong = RunExe(exePath, "--forte -t 0.3", tempAppData, null);
                 Assert(timedStrong.ExitCode == 0 && timedStrong.ElapsedMs >= 200 && timedStrong.ElapsedMs < 5000,
                     string.Format("E2E: --forte -t 0.3 (exit={0}, elapsed={1}ms)", timedStrong.ExitCode, timedStrong.ElapsedMs));
@@ -571,6 +704,40 @@ namespace QueroCafe.Tests
 
                 return new ProcessResult(proc.ExitCode, stdout, stderr, sw.ElapsedMilliseconds);
             }
+        }
+
+        private static string ReadStartup(string exePath, string arguments, string appDataOverride, string lastLine)
+        {
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = exePath;
+            psi.Arguments = arguments;
+            psi.UseShellExecute = false;
+            psi.RedirectStandardOutput = true;
+            psi.CreateNoWindow = true;
+            psi.EnvironmentVariables["APPDATA"] = appDataOverride;
+            psi.EnvironmentVariables.Remove(Localization.EnvVarName);
+
+            StringBuilder output = new StringBuilder();
+            using (Process proc = Process.Start(psi))
+            {
+                string line;
+                while ((line = proc.StandardOutput.ReadLine()) != null)
+                {
+                    output.AppendLine(line);
+                    if (line == lastLine)
+                    {
+                        break;
+                    }
+                }
+
+                if (!proc.HasExited)
+                {
+                    proc.Kill();
+                    proc.WaitForExit();
+                }
+            }
+
+            return output.ToString();
         }
 
         private static void Assert(bool condition, string name)
