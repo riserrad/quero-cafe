@@ -13,6 +13,7 @@ Utilitário de linha de comando leve e nativo para manter o Windows acordado sem
 - **Zero dependências**: compilado com o `.NET Framework 4.x` integrado ao próprio Windows.
 - **CLI bilíngue (`pt-BR` / `en-US`)**: detecta automaticamente o idioma de exibição do Windows (`pt-BR` usa português; qualquer outro idioma usa `en-US`) e permite configurar ou sobrescrever o idioma.
 - **Modo padrão**: impede a suspensão do sistema por ociosidade.
+- **Modo tela (`--display`)**: impede a suspensão do sistema e da tela e acorda a tela, sem enviar teclas. Protetor de tela, bloqueio por inatividade e status Ausente ainda podem ocorrer.
 - **Modo forte (`--forte` / `--strong`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
 - **Tempo limite opcional (`-t` / `--tempo` / `--time`, ou `--until`)**: encerra automaticamente após uma duração ou em um horário.
 - **Banner ASCII inspirado no meme**: exibe uma arte ASCII do meme "QUERO CAFÉÉÉ!" ao iniciar a sessão.
@@ -63,6 +64,10 @@ O script compila `bin\quero-cafe.exe` e adiciona a pasta `bin\` ao `PATH` do usu
 # Modo padrão: impede suspensão do sistema por ociosidade
 quero-cafe
 
+# Modo tela: impede suspensão do sistema e da tela, sem teclas
+# (protetor de tela, bloqueio por inatividade e status Ausente ainda podem ocorrer)
+quero-cafe --display
+
 # Modo forte: impede suspensão do sistema e da tela + pulso periódico com F15 a cada 59s
 quero-cafe --forte
 quero-cafe --strong
@@ -88,6 +93,7 @@ quero-cafe --lang en-US --strong
 | Opção | Descrição |
 | ----- | --------- |
 | *(sem opções)* | Impede a suspensão do sistema por ociosidade. |
+| `--display` | Impede suspensão do sistema e da tela e acorda a tela, sem enviar teclas. Protetor de tela, bloqueio por inatividade e status Ausente ainda podem ocorrer. `--forte` tem precedência se ambas forem usadas. |
 | `--forte`, `--strong` | Impede suspensão do sistema e da tela, acorda a tela e envia pulso periódico com a tecla `F15` a cada 59s. |
 | `-t`, `--tempo`, `--time <duração>` | Encerra automaticamente após a duração (veja [Durações e horário de término](#durações-e-horário-de-término)). |
 | `--until <HH:MM>` | Encerra automaticamente nesse horário local. Não pode ser combinada com `-t`. |
@@ -139,9 +145,9 @@ O `quero-cafe` resolve o idioma ativo nesta ordem de precedência:
 
 O `quero-cafe` utiliza exclusivamente APIs nativas do Windows:
 
-1. **`SetThreadExecutionState` (`kernel32.dll`)**: mantém o estado de execução contínuo (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` no modo padrão, adicionando `ES_DISPLAY_REQUIRED` no modo `--forte` / `--strong`).
-2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: cria solicitações explícitas de energia (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired` e, em `--forte` / `--strong`, `PowerRequestDisplayRequired`) que são limpas ao encerrar.
-3. **`SendInput` (`user32.dll`)**: apenas no modo `--forte` / `--strong`, envia a cada 59s um pressionamento virtual da tecla `F15` (tecla neutra que não interfere na digitação normal). Caso o ambiente restrinja `SendInput`, um aviso não-fatal é exibido em `stderr` e as APIs de energia continuam ativas.
+1. **`SetThreadExecutionState` (`kernel32.dll`)**: mantém o estado de execução contínuo (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` no modo padrão, adicionando `ES_DISPLAY_REQUIRED` nos modos `--display` e `--forte` / `--strong`).
+2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: cria solicitações explícitas de energia (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired` e, em `--display` e `--forte` / `--strong`, `PowerRequestDisplayRequired`) que são limpas ao encerrar.
+3. **`SendInput` (`user32.dll`)**: apenas no modo `--forte` / `--strong` (nunca só com `--display`), envia a cada 59s um pressionamento virtual da tecla `F15` (tecla neutra que não interfere na digitação normal). Caso o ambiente restrinja `SendInput`, um aviso não-fatal é exibido em `stderr` e as APIs de energia continuam ativas.
 
 ## Build e Testes
 

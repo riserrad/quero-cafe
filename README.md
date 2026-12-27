@@ -13,6 +13,7 @@ Lightweight, native command-line utility to keep Windows awake without relying o
 - **Zero dependencies**: compiled with the `.NET Framework 4.x` built into Windows.
 - **Bilingual CLI (`en-US` / `pt-BR`)**: automatically detects the Windows display language (`pt-BR` uses Portuguese, any other language uses `en-US`) and lets users configure or override the language.
 - **Default mode**: prevents the system from going to sleep due to idle timeout.
+- **Display mode (`--display`)**: prevents both system and display sleep and wakes the display, without sending keystrokes. The screen saver, idle lock and Away status may still apply.
 - **Strong mode (`--strong` / `--forte`)**: prevents both system and display sleep, wakes the display, and sends a subtle periodic `F15` keystroke every 59 seconds to prevent idle lock and Away status.
 - **Optional timeout (`-t` / `--time` / `--tempo`, or `--until`)**: exits automatically after a duration or at a given time.
 - **Meme-inspired ASCII banner**: displays a "QUERO CAFÉÉÉ!" ASCII art banner when starting an awake session.
@@ -63,6 +64,10 @@ The script compiles `bin\quero-cafe.exe` and adds the `bin\` folder to your user
 # Default mode: prevents system sleep on idle
 quero-cafe
 
+# Display mode: prevents system and display sleep, no keystrokes
+# (screen saver, idle lock and Away status may still apply)
+quero-cafe --display
+
 # Strong mode: prevents system and display sleep + periodic F15 pulse every 59s
 quero-cafe --strong
 quero-cafe --forte
@@ -88,6 +93,7 @@ quero-cafe --lang en-US --strong
 | Option | Description |
 | ------ | ----------- |
 | *(no options)* | Prevents system sleep due to idle timeout. |
+| `--display` | Prevents system and display sleep and wakes the display, without sending keystrokes. The screen saver, idle lock and Away status may still apply. `--strong` takes precedence if both are given. |
 | `--strong`, `--forte` | Prevents system and display sleep, wakes the display, and sends a periodic `F15` keystroke every 59s. |
 | `-t`, `--time`, `--tempo <duration>` | Exits automatically after the duration (see [Durations and end time](#durations-and-end-time)). |
 | `--until <HH:MM>` | Exits automatically at that local time. Cannot be combined with `-t`. |
@@ -139,9 +145,9 @@ With either option, the resolved end time is printed at startup.
 
 `quero-cafe` relies exclusively on native Windows APIs:
 
-1. **`SetThreadExecutionState` (`kernel32.dll`)**: maintains a continuous execution state (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` in default mode, adding `ES_DISPLAY_REQUIRED` in `--strong` / `--forte` mode).
-2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: creates explicit power requests (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired`, and in `--strong` / `--forte` mode `PowerRequestDisplayRequired`) that are cleared upon exit.
-3. **`SendInput` (`user32.dll`)**: only in `--strong` / `--forte` mode, sends a virtual `F15` keypress every 59s (a neutral key that does not interfere with normal typing). If the environment restricts `SendInput`, a non-fatal warning is printed to `stderr` and the power APIs remain active.
+1. **`SetThreadExecutionState` (`kernel32.dll`)**: maintains a continuous execution state (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` in default mode, adding `ES_DISPLAY_REQUIRED` in `--display` and `--strong` / `--forte` modes).
+2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: creates explicit power requests (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired`, and in `--display` and `--strong` / `--forte` modes `PowerRequestDisplayRequired`) that are cleared upon exit.
+3. **`SendInput` (`user32.dll`)**: only in `--strong` / `--forte` mode (never with `--display` alone), sends a virtual `F15` keypress every 59s (a neutral key that does not interfere with normal typing). If the environment restricts `SendInput`, a non-fatal warning is printed to `stderr` and the power APIs remain active.
 
 ## Build and Tests
 

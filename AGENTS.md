@@ -10,7 +10,7 @@ Native Windows command-line utility (`quero-cafe.exe`) compiled with the built-i
 - `src/Localization.cs`: language enum (`AppLanguage`), Windows display language detection (`pt-BR` vs `en-US`), and precedence resolution.
 - `src/UserConfig.cs`: persistent user language preference stored in `%APPDATA%\quero-cafe\config.ini`.
 - `src/Messages.cs`: localized CLI, help, error, and power request message catalog (`en-US` and `pt-BR`).
-- `src/CliOptions.cs`: CLI argument parser (`--forte`/`--strong`, `-t`/`--tempo`/`--time`, `--until`, `--lang`, `--set-lang`, `-h`/`--help`, `-v`/`--version`).
+- `src/CliOptions.cs`: CLI argument parser (`--forte`/`--strong`, `--display`, `-t`/`--tempo`/`--time`, `--until`, `--lang`, `--set-lang`, `-h`/`--help`, `-v`/`--version`).
 - `src/NativePower.cs`: Win32 API P/Invoke declarations (`SetThreadExecutionState`, `PowerCreateRequest`, `PowerSetRequest`, `PowerClearRequest`, `SendInput`, `SetConsoleCtrlHandler`) and the `AwakeSession` class.
 - `src/Program.cs`: entry point, shutdown handling (`Ctrl+C` and console events), language configuration handling, and `Version` constant.
 - `tests/QueroCafeTests.cs`: unit, native (Win32), and end-to-end (E2E) test suite.

@@ -10,7 +10,7 @@ Utilitário de linha de comando nativo para Windows (`quero-cafe.exe`) compilado
 - `src/Localization.cs`: enum de idioma (`AppLanguage`), detecção do idioma de exibição do Windows (`pt-BR` vs `en-US`) e resolução de precedência.
 - `src/UserConfig.cs`: persistência da preferência de idioma do usuário em `%APPDATA%\quero-cafe\config.ini`.
 - `src/Messages.cs`: catálogo centralizado de mensagens localizadas da CLI, ajuda, erros e APIs de energia (`pt-BR` e `en-US`).
-- `src/CliOptions.cs`: parser de argumentos da CLI (`--forte`/`--strong`, `-t`/`--tempo`/`--time`, `--until`, `--lang`, `--set-lang`, `-h`/`--help`, `-v`/`--version`).
+- `src/CliOptions.cs`: parser de argumentos da CLI (`--forte`/`--strong`, `--display`, `-t`/`--tempo`/`--time`, `--until`, `--lang`, `--set-lang`, `-h`/`--help`, `-v`/`--version`).
 - `src/NativePower.cs`: declarações P/Invoke das APIs Win32 (`SetThreadExecutionState`, `PowerCreateRequest`, `PowerSetRequest`, `PowerClearRequest`, `SendInput`, `SetConsoleCtrlHandler`) e a classe `AwakeSession`.
 - `src/Program.cs`: ponto de entrada, tratamento de encerramento (`Ctrl+C` e eventos de console), persistência de idioma e constante `Version`.
 - `tests/QueroCafeTests.cs`: suíte de testes unitários, nativos (Win32) e end-to-end (E2E).

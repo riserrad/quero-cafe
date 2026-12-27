@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `-t` / `--time` / `--tempo` accept `h`, `m` and `s` units (e.g., `30m`, `1h30m`); bare numbers remain seconds.
 - `--until <HH:MM>` keeps the system awake until a local time (tomorrow if already passed).
 - The resolved end time is printed at startup.
+- `--display` keeps the system and display awake without sending `F15` keystrokes (the screen saver, idle lock and Away status may still apply).
 
 ### Changed
 
