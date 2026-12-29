@@ -20,6 +20,7 @@ namespace QueroCafe.Tests
             RunStartupBannerTests();
             RunUserConfigTests();
             RunCliOptionTests();
+            RunBatteryGuardTests();
             RunDurationTests();
             RunUntilTests();
             RunNativePowerTests();
@@ -375,6 +376,47 @@ namespace QueroCafe.Tests
                 "CliOptions: Mode padrão e forte");
         }
 
+        private static void RunBatteryGuardTests()
+        {
+            Assert(!CliOptions.Parse(new string[0]).HasBatteryGuard, "Battery: desativada por padrão");
+            CliOptions ac = CliOptions.Parse(new string[] { "--ac-only", "--display", "--until", "18:30" });
+            Assert(ac.ErrorMessage == null && ac.AcOnly && ac.HasBatteryGuard && ac.Display && ac.Until.HasValue,
+                "Battery: --ac-only com --display e --until");
+            CliOptions min = CliOptions.Parse(new string[] { "--min-battery", "1", "--strong", "-t", "10" });
+            Assert(min.ErrorMessage == null && min.MinBattery == 1 && min.HasBatteryGuard && min.Strong,
+                "Battery: --min-battery 1 com --strong e -t");
+            Assert(CliOptions.Parse(new string[] { "--min-battery=99" }).MinBattery == 99, "Battery: limite superior");
+            Assert(CliOptions.Parse(new string[] { "--min-battery" }).ErrorMessage != null, "Battery: sem valor");
+            foreach (string value in new string[] { "", "0", "100", "-1", "2.5", "20%", "abc", "9999999999" })
+            {
+                Assert(CliOptions.Parse(new string[] { "--min-battery=" + value }).ErrorMessage != null,
+                    "Battery: rejeita --min-battery=" + value);
+            }
+            Assert(CliOptions.Parse(new string[] { "--set-lang", "auto", "--ac-only" }).ErrorMessage != null
+                && CliOptions.Parse(new string[] { "--min-battery", "10", "--set-lang", "auto" }).ErrorMessage != null,
+                "Battery: incompatível com --set-lang");
+
+            NativePower.SYSTEM_POWER_STATUS status = new NativePower.SYSTEM_POWER_STATUS();
+            Assert(System.Runtime.InteropServices.Marshal.SizeOf(status) == 12, "Battery: sizeof(SYSTEM_POWER_STATUS)");
+            status.BatteryLifePercent = 20;
+            Assert(!status.ShouldStop(false, null), "Battery: sem limite");
+            Assert(status.ShouldStop(true, null) && status.ShouldStop(true, 10), "Battery: --ac-only tem prioridade");
+            Assert(!status.ShouldStop(false, 19) && status.ShouldStop(false, 20) && status.ShouldStop(false, 21),
+                "Battery: para no limite ou abaixo dele");
+            status.ACLineStatus = 1;
+            Assert(!status.ShouldStop(true, 30), "Battery: conectado à tomada");
+            status.ACLineStatus = 255;
+            Assert(!status.ShouldStop(true, 30), "Battery: alimentação desconhecida");
+            status.ACLineStatus = 0;
+            status.BatteryFlag = 128;
+            Assert(!status.ShouldStop(true, 30), "Battery: sem bateria");
+            status.BatteryFlag = 255;
+            Assert(!status.ShouldStop(true, 30), "Battery: estado desconhecido");
+            status.BatteryFlag = 0;
+            status.BatteryLifePercent = 255;
+            Assert(!status.ShouldStop(true, 30), "Battery: carga desconhecida");
+        }
+
         private static void RunDurationTests()
         {
             AssertDuration("30s", 30.0);
@@ -551,6 +593,7 @@ namespace QueroCafe.Tests
                     && helpEn.StdOut.Contains("--strong")
                     && helpEn.StdOut.Contains("--forte")
                     && helpEn.StdOut.Contains("--display")
+                    && helpEn.StdOut.Contains("--ac-only") && helpEn.StdOut.Contains("--min-battery")
                     && helpEn.StdOut.Contains("idle lock and Away status may still apply")
                     && helpEn.StdOut.Contains("--set-lang")
                     && helpEn.StdOut.Contains("see Supported")
@@ -566,6 +609,7 @@ namespace QueroCafe.Tests
                     && helpPt.StdOut.Contains("--forte")
                     && helpPt.StdOut.Contains("--strong")
                     && helpPt.StdOut.Contains("--display")
+                    && helpPt.StdOut.Contains("--ac-only") && helpPt.StdOut.Contains("--min-battery")
                     && helpPt.StdOut.Contains("ainda podem ocorrer")
                     && helpPt.StdOut.Contains("--set-lang")
                     && helpPt.StdOut.Contains("veja Idiomas")
@@ -620,6 +664,14 @@ namespace QueroCafe.Tests
                 ProcessResult setDisplay = RunExe(exePath, "--set-lang en-US --display", tempAppData, null);
                 Assert(setDisplay.ExitCode == 2 && !string.IsNullOrWhiteSpace(setDisplay.StdErr),
                     "E2E: --set-lang combinado com --display retorna exit 2");
+
+                ProcessResult invalidBattery = RunExe(exePath, "--min-battery 100 --lang pt-BR", tempAppData, null);
+                Assert(invalidBattery.ExitCode == 2 && invalidBattery.StdErr.Contains("inteiro de 1 a 99"),
+                    "E2E: --min-battery inválido com --lang posterior");
+
+                ProcessResult guarded = RunExe(exePath, "--lang en-US --ac-only -t 0.2", tempAppData, null);
+                Assert(guarded.ExitCode == 0 && (guarded.StdOut.Contains("Running on battery.")
+                    || guarded.StdOut.Contains("Time completed.")), "E2E: --ac-only respeita a alimentação do host");
 
                 ProcessResult displayEn = RunExe(exePath, "--lang en-US --display -t 0.3", tempAppData, null);
                 Assert(displayEn.ExitCode == 0

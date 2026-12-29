@@ -14,6 +14,7 @@ O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.
 - `--until <HH:MM>` mantém o sistema acordado até um horário local (amanhã, se já passou).
 - O horário de término é exibido na inicialização.
 - `--display` mantém o sistema e a tela acordados sem enviar teclas `F15` (protetor de tela, bloqueio por inatividade e status Ausente ainda podem ocorrer).
+- `--ac-only` encerra a sessão quando o computador usa a bateria. `--min-battery <percentual>` permite o uso da bateria até o nível de carga escolhido.
 
 ### Alterado
 

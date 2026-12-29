@@ -17,7 +17,7 @@ Utilitário de linha de comando leve e nativo para manter o Windows acordado sem
 - **Modo forte (`--forte` / `--strong`)**: impede a suspensão do sistema e da tela, acorda a tela e envia um pulso periódico sutil com a tecla `F15` a cada 59 segundos para evitar bloqueio por inatividade e status Ausente.
 - **Tempo limite opcional (`-t` / `--tempo` / `--time`, ou `--until`)**: encerra automaticamente após uma duração ou em um horário.
 - **Banner ASCII inspirado no meme**: exibe uma arte ASCII do meme "QUERO CAFÉÉÉ!" ao iniciar a sessão.
-- **Encerramento limpo**: libera os requests de energia na thread principal ao finalizar o tempo ou ao pressionar `Ctrl+C`.
+- **Encerramento limpo** libera as solicitações de energia na thread principal quando o tempo termina, a bateria atinge o limite ou você pressiona `Ctrl+C`.
 
 ## Pré-requisitos
 
@@ -81,6 +81,10 @@ quero-cafe --tempo=0.5
 # Até um horário local (HH:MM, 24 horas)
 quero-cafe --until 18:30
 
+# Encerrar ao tirar da tomada ou permitir o uso da bateria até 20%
+quero-cafe --ac-only
+quero-cafe --min-battery 20
+
 # Configuração de idioma e override por execução
 quero-cafe --set-lang en-US
 quero-cafe --set-lang pt-BR
@@ -97,6 +101,8 @@ quero-cafe --lang en-US --strong
 | `--forte`, `--strong` | Impede suspensão do sistema e da tela, acorda a tela e envia pulso periódico com a tecla `F15` a cada 59s. |
 | `-t`, `--tempo`, `--time <duração>` | Encerra automaticamente após a duração (veja [Durações e horário de término](#durações-e-horário-de-término)). |
 | `--until <HH:MM>` | Encerra automaticamente nesse horário local. Não pode ser combinada com `-t`. |
+| `--ac-only` | Encerra quando o computador está usando a bateria. Tem precedência sobre `--min-battery`. |
+| `--min-battery <percentual>` | Quando o computador usa a bateria, encerra se a carga for igual ou inferior ao limite. Use um número inteiro de 1 a 99, por exemplo, `--min-battery=20`. |
 | `--lang <código>` | Define o idioma da CLI apenas para esta execução (veja [Idioma](#idioma) abaixo). |
 | `--set-lang <código\|auto>` | Salva o idioma padrão do usuário em `%APPDATA%\quero-cafe\config.ini`, ou `auto` para seguir o Windows (veja [Idioma](#idioma) abaixo). |
 | `-h`, `--help` | Exibe a ajuda. |
@@ -113,6 +119,12 @@ quero-cafe --lang en-US --strong
 - Um horário pulado pelo horário de verão avança para o próximo horário válido; um horário repetido usa a próxima ocorrência.
 
 Com qualquer uma das opções, o horário de término é exibido na inicialização.
+
+## Proteção da bateria
+
+Com qualquer uma das opções de bateria, o `quero-cafe` verifica a alimentação ao iniciar e pelo menos uma vez a cada 59 segundos. Se a condição de parada for atendida, o programa informa o motivo, libera as solicitações de energia e encerra com código `0`.
+
+A sessão continua enquanto o computador estiver na tomada, mesmo com pouca carga. Se o computador não tiver bateria ou o Windows não conseguir informar os dados de energia necessários, a verificação não terá efeito.
 
 ## Idioma
 
@@ -148,6 +160,7 @@ O `quero-cafe` utiliza exclusivamente APIs nativas do Windows:
 1. **`SetThreadExecutionState` (`kernel32.dll`)**: mantém o estado de execução contínuo (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` no modo padrão, adicionando `ES_DISPLAY_REQUIRED` nos modos `--display` e `--forte` / `--strong`).
 2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: cria solicitações explícitas de energia (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired` e, em `--display` e `--forte` / `--strong`, `PowerRequestDisplayRequired`) que são limpas ao encerrar.
 3. **`SendInput` (`user32.dll`)**: apenas no modo `--forte` / `--strong` (nunca só com `--display`), envia a cada 59s um pressionamento virtual da tecla `F15` (tecla neutra que não interfere na digitação normal). Caso o ambiente restrinja `SendInput`, um aviso não-fatal é exibido em `stderr` e as APIs de energia continuam ativas.
+4. **`GetSystemPowerStatus` (`kernel32.dll`)** consulta a fonte de alimentação e o nível da bateria apenas com `--ac-only` ou `--min-battery`.
 
 ## Build e Testes
 

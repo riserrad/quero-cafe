@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `--until <HH:MM>` keeps the system awake until a local time (tomorrow if already passed).
 - The resolved end time is printed at startup.
 - `--display` keeps the system and display awake without sending `F15` keystrokes (the screen saver, idle lock and Away status may still apply).
+- `--ac-only` stops the session on battery power. `--min-battery <percent>` allows battery use down to a chosen charge level.
 
 ### Changed
 

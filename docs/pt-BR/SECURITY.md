@@ -29,5 +29,6 @@ Para facilitar auditoria:
 - Não faz conexões de rede, não envia telemetria e não persiste dados em disco ou registro durante a execução.
 - Atua apenas por meio de APIs nativas do Windows:
   - `SetThreadExecutionState` e `PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`) para gerenciamento de energia;
+  - `GetSystemPowerStatus` (`kernel32.dll`) consulta a fonte de alimentação e o nível da bateria para `--ac-only` e `--min-battery` sem alterar as configurações de energia.
   - `SendInput` (`user32.dll`) enviando apenas a tecla `VK_F15` periodicamente quando `--forte` está ativo.
 - Os binários publicados no GitHub Releases acompanham `SHA256SUMS.txt` para verificação de integridade.

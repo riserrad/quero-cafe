@@ -35,6 +35,33 @@ namespace QueroCafe
 
         public delegate bool ConsoleCtrlDelegate(uint ctrlType);
 
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct SYSTEM_POWER_STATUS
+        {
+            public byte ACLineStatus;
+            public byte BatteryFlag;
+            public byte BatteryLifePercent;
+            public byte SystemStatusFlag;
+            public uint BatteryLifeTime;
+            public uint BatteryFullLifeTime;
+
+            internal bool ShouldStop(bool acOnly, int? minBattery)
+            {
+                // Require a known, offline power source and a battery with a valid reading.
+                const byte NoSystemBattery = 128;
+                if (ACLineStatus != 0 || (BatteryFlag & NoSystemBattery) != 0 || BatteryLifePercent > 100)
+                {
+                    return false;
+                }
+
+                return acOnly || (minBattery.HasValue && BatteryLifePercent <= minBattery.Value);
+            }
+        }
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS status);
+
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         private struct REASON_CONTEXT
         {
