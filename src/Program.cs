@@ -100,6 +100,13 @@ namespace QueroCafe
 
                 try
                 {
+                    string batteryStopReason = BatteryStopReason(options);
+                    if (batteryStopReason != null)
+                    {
+                        Console.WriteLine(batteryStopReason);
+                        return 0;
+                    }
+
                     using (AwakeSessionWrapper sessionWrapper = new AwakeSessionWrapper(options.Mode, activeLanguage))
                     {
                         DateTime startUtc = DateTime.UtcNow;
@@ -159,9 +166,9 @@ namespace QueroCafe
                             }
 
                             double sliceMs = remainingMs;
-                            if (untilUtc.HasValue)
+                            if (untilUtc.HasValue || options.HasBatteryGuard)
                             {
-                                // Re-read the wall clock periodically to notice sleep/resume and clock changes.
+                                // Recheck the wall clock or battery even during an indefinite session.
                                 sliceMs = Math.Min(sliceMs, PulseIntervalMs);
                             }
 
@@ -178,6 +185,12 @@ namespace QueroCafe
                             {
                                 break;
                             }
+
+                            batteryStopReason = BatteryStopReason(options);
+                            if (batteryStopReason != null)
+                            {
+                                break;
+                            }
                         }
                     }
 
@@ -190,6 +203,10 @@ namespace QueroCafe
                     if (wasInterrupted)
                     {
                         Console.WriteLine(Messages.StoppedInterrupted(activeLanguage));
+                    }
+                    else if (batteryStopReason != null)
+                    {
+                        Console.WriteLine(batteryStopReason);
                     }
                     else
                     {
@@ -209,6 +226,18 @@ namespace QueroCafe
                     NativePower.SetConsoleCtrlHandler(_ctrlHandler, false);
                 }
             }
+        }
+
+        private static string BatteryStopReason(CliOptions options)
+        {
+            NativePower.SYSTEM_POWER_STATUS status;
+            if (!options.HasBatteryGuard || !NativePower.GetSystemPowerStatus(out status)
+                || !status.ShouldStop(options.AcOnly, options.MinBattery))
+            {
+                return null;
+            }
+
+            return Messages.StoppedOnBattery(options.AcOnly, status.BatteryLifePercent, options.EffectiveLanguage);
         }
 
         private static void PrintStartupMessage(CliOptions options, DateTime? untilUtc, DateTime startUtc, AppLanguage language)

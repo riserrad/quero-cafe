@@ -19,6 +19,12 @@ namespace QueroCafe
 
         public bool Strong { get; private set; }
         public bool Display { get; private set; }
+        public bool AcOnly { get; private set; }
+        public int? MinBattery { get; private set; }
+        public bool HasBatteryGuard
+        {
+            get { return AcOnly || MinBattery.HasValue; }
+        }
 
         // --strong is a superset of --display, so it wins in any order.
         public AwakeMode Mode
@@ -68,6 +74,25 @@ namespace QueroCafe
                 else if (arg == "--display")
                 {
                     options.Display = true;
+                }
+                else if (arg == "--ac-only")
+                {
+                    options.AcOnly = true;
+                }
+                else if (arg == "--min-battery" || arg.StartsWith("--min-battery=", StringComparison.Ordinal))
+                {
+                    string rawValue = arg == "--min-battery"
+                        ? (i + 1 < args.Length ? args[++i] : null)
+                        : arg.Substring("--min-battery=".Length);
+                    int percent;
+                    if (!int.TryParse(rawValue, NumberStyles.None, CultureInfo.InvariantCulture, out percent)
+                        || percent < 1 || percent > 99)
+                    {
+                        options.ErrorMessage = Messages.InvalidMinBattery(effectiveLanguage);
+                        return options;
+                    }
+
+                    options.MinBattery = percent;
                 }
                 else if (arg == "-h" || arg == "--help")
                 {
@@ -204,7 +229,8 @@ namespace QueroCafe
             if (options.HasSetLanguage
                 && !options.ShowHelp
                 && !options.ShowVersion
-                && (options.Strong || options.Display || options.TimeoutSeconds.HasValue || options.Until.HasValue || options.LanguageOverride.HasValue))
+                && (options.Strong || options.Display || options.HasBatteryGuard
+                    || options.TimeoutSeconds.HasValue || options.Until.HasValue || options.LanguageOverride.HasValue))
             {
                 options.ErrorMessage = Messages.SetLangCombinedError(effectiveLanguage);
                 return options;
@@ -254,7 +280,8 @@ namespace QueroCafe
                     continue;
                 }
 
-                if (arg == "-t" || arg == "--tempo" || arg == "--time" || arg == "--until" || arg == "--set-lang")
+                if (arg == "-t" || arg == "--tempo" || arg == "--time" || arg == "--until"
+                    || arg == "--min-battery" || arg == "--set-lang")
                 {
                     i++;
                     continue;

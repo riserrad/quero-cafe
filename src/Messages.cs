@@ -24,6 +24,13 @@ namespace QueroCafe
             return string.Format("Invalid value for '{0}': '{1}'. Provide seconds (e.g., 3600) or h/m/s units (e.g., 1h30m), above zero and up to 720h (30 days).", flag, rawValue);
         }
 
+        public static string InvalidMinBattery(AppLanguage lang)
+        {
+            return lang == AppLanguage.PtBr
+                ? "A opção '--min-battery' exige um número inteiro de 1 a 99."
+                : "Option '--min-battery' requires an integer from 1 to 99.";
+        }
+
         public static string MissingUntilValue(string flag, AppLanguage lang)
         {
             if (lang == AppLanguage.PtBr)
@@ -118,10 +125,10 @@ namespace QueroCafe
         {
             if (lang == AppLanguage.PtBr)
             {
-                return "Uso: quero-cafe [--display | --forte] [-t <duração> | --until <HH:MM>]";
+                return "Uso: quero-cafe [--display | --forte] [-t <duração> | --until <HH:MM>] [--ac-only] [--min-battery <1-99>]";
             }
 
-            return "Usage: quero-cafe [--display | --strong] [-t <duration> | --until <HH:MM>]";
+            return "Usage: quero-cafe [--display | --strong] [-t <duration> | --until <HH:MM>] [--ac-only] [--min-battery <1-99>]";
         }
 
         public static string LanguageSaved(AppLanguage savedLang)
@@ -252,6 +259,20 @@ namespace QueroCafe
             return "quero-cafe stopped.";
         }
 
+        public static string StoppedOnBattery(bool acOnly, int percent, AppLanguage lang)
+        {
+            if (lang == AppLanguage.PtBr)
+            {
+                return acOnly
+                    ? "Computador na bateria. quero-cafe encerrado (--ac-only)."
+                    : string.Format("Bateria em {0}%. quero-cafe encerrado (--min-battery).", percent);
+            }
+
+            return acOnly
+                ? "Running on battery. quero-cafe stopped (--ac-only)."
+                : string.Format("Battery at {0}%. quero-cafe stopped (--min-battery).", percent);
+        }
+
         public static string StoppedTimeout(AppLanguage lang)
         {
             if (lang == AppLanguage.PtBr)
@@ -324,6 +345,9 @@ namespace QueroCafe
                     "  -t, --tempo, --time <dur> Encerra após a duração: segundos (3600) ou h/m/s (30m, 1h30m).",
                     "  --until <HH:MM>           Encerra no horário informado (24h); se já passou, amanhã.",
                     "                            Não pode ser combinada com -t.",
+                    "  --ac-only                 Encerra quando o computador estiver na bateria.",
+                    "  --min-battery <1-99>      Na bateria, encerra quando a carga atingir ou ficar abaixo",
+                    "                            da porcentagem indicada.",
                     "  --lang <código>           Define o idioma apenas para esta execução (veja Idiomas",
                     "                            suportados abaixo).",
                     "  --set-lang <código|auto>  Salva o idioma padrão do usuário, ou 'auto' para seguir o Windows",
@@ -346,6 +370,7 @@ namespace QueroCafe
                     "  quero-cafe --forte",
                     "  quero-cafe --forte -t 1h30m",
                     "  quero-cafe --until 18:30",
+                    "  quero-cafe --min-battery 20",
                     "  quero-cafe --set-lang en-US"
                 };
             }
@@ -367,6 +392,8 @@ namespace QueroCafe
                 "  -t, --time, --tempo <dur> Exits after a duration: seconds (3600) or h/m/s (30m, 1h30m).",
                 "  --until <HH:MM>           Exits at that 24-hour local time; tomorrow if already passed.",
                 "                            Cannot be combined with -t.",
+                "  --ac-only                 Exits when the computer is running on battery.",
+                "  --min-battery <1-99>      On battery, exits at or below the specified percentage.",
                 "  --lang <code>             Overrides the language for this execution only (see Supported",
                 "                            Languages below).",
                 "  --set-lang <code|auto>    Saves the default user language, or 'auto' to follow Windows",
@@ -389,6 +416,7 @@ namespace QueroCafe
                 "  quero-cafe --strong",
                 "  quero-cafe --strong -t 1h30m",
                 "  quero-cafe --until 18:30",
+                "  quero-cafe --min-battery 20",
                 "  quero-cafe --set-lang pt-BR"
             };
         }

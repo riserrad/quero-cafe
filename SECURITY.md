@@ -29,5 +29,6 @@ To facilitate auditing:
 - It makes no network connections, sends no telemetry, and persists no data to disk or the registry during execution.
 - It operates solely through native Windows APIs:
   - `SetThreadExecutionState` and `PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`) for power management;
+  - `GetSystemPowerStatus` (`kernel32.dll`) reads the power source and battery level for `--ac-only` and `--min-battery` without changing power settings.
   - `SendInput` (`user32.dll`) sending only the `VK_F15` key periodically when `--forte` is active.
 - Binaries published on GitHub Releases include `SHA256SUMS.txt` for integrity verification.

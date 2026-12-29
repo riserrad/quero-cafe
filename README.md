@@ -17,7 +17,7 @@ Lightweight, native command-line utility to keep Windows awake without relying o
 - **Strong mode (`--strong` / `--forte`)**: prevents both system and display sleep, wakes the display, and sends a subtle periodic `F15` keystroke every 59 seconds to prevent idle lock and Away status.
 - **Optional timeout (`-t` / `--time` / `--tempo`, or `--until`)**: exits automatically after a duration or at a given time.
 - **Meme-inspired ASCII banner**: displays a "QUERO CAFÉÉÉ!" ASCII art banner when starting an awake session.
-- **Clean shutdown**: releases power requests on the main thread when the timer finishes or when `Ctrl+C` is pressed.
+- **Clean shutdown** releases power requests on the main thread when a timer expires, a battery limit is reached, or you press `Ctrl+C`.
 
 ## Prerequisites
 
@@ -81,6 +81,10 @@ quero-cafe --time=0.5
 # Until a local time (24-hour HH:MM)
 quero-cafe --until 18:30
 
+# Stop when unplugged, or allow battery use down to 20%
+quero-cafe --ac-only
+quero-cafe --min-battery 20
+
 # Language configuration and per-run override
 quero-cafe --set-lang en-US
 quero-cafe --set-lang pt-BR
@@ -97,6 +101,8 @@ quero-cafe --lang en-US --strong
 | `--strong`, `--forte` | Prevents system and display sleep, wakes the display, and sends a periodic `F15` keystroke every 59s. |
 | `-t`, `--time`, `--tempo <duration>` | Exits automatically after the duration (see [Durations and end time](#durations-and-end-time)). |
 | `--until <HH:MM>` | Exits automatically at that local time. Cannot be combined with `-t`. |
+| `--ac-only` | Exits when the computer is running on battery power. Takes precedence over `--min-battery`. |
+| `--min-battery <percent>` | On battery power, exits at or below the specified charge level. Use a whole number from 1 to 99, e.g. `--min-battery=20`. |
 | `--lang <code>` | Overrides the CLI language for this execution only (see [Language](#language) below). |
 | `--set-lang <code\|auto>` | Saves the default user language to `%APPDATA%\quero-cafe\config.ini`, or `auto` to follow Windows (see [Language](#language) below). |
 | `-h`, `--help` | Displays help information. |
@@ -113,6 +119,12 @@ quero-cafe --lang en-US --strong
 - A time skipped by a daylight saving change moves to the next valid time; a repeated time uses its next occurrence.
 
 With either option, the resolved end time is printed at startup.
+
+## Battery protection
+
+With either battery option, `quero-cafe` checks power at startup and at least once every 59 seconds. If the stop condition is met, it prints the reason, releases any power requests and exits with code `0`.
+
+The session continues on AC power, even at low charge. If the computer has no battery or Windows cannot report the required power status, the check has no effect.
 
 ## Language
 
@@ -148,6 +160,7 @@ With either option, the resolved end time is printed at startup.
 1. **`SetThreadExecutionState` (`kernel32.dll`)**: maintains a continuous execution state (`ES_CONTINUOUS | ES_SYSTEM_REQUIRED` in default mode, adding `ES_DISPLAY_REQUIRED` in `--display` and `--strong` / `--forte` modes).
 2. **`PowerCreateRequest` / `PowerSetRequest` / `PowerClearRequest` (`kernel32.dll`)**: creates explicit power requests (`PowerRequestSystemRequired`, `PowerRequestExecutionRequired`, and in `--display` and `--strong` / `--forte` modes `PowerRequestDisplayRequired`) that are cleared upon exit.
 3. **`SendInput` (`user32.dll`)**: only in `--strong` / `--forte` mode (never with `--display` alone), sends a virtual `F15` keypress every 59s (a neutral key that does not interfere with normal typing). If the environment restricts `SendInput`, a non-fatal warning is printed to `stderr` and the power APIs remain active.
+4. **`GetSystemPowerStatus` (`kernel32.dll`)** reads the power source and battery level only when `--ac-only` or `--min-battery` is set.
 
 ## Build and Tests
 
